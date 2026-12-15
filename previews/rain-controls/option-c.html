@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C · Weather mixer</title>
+<link href="https://api.fontshare.com/v2/css?f[]=gambarino@400&f[]=manrope@400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  .weather { position: relative; }
+  .mixer-btn.is-on { color: var(--water); border-color: rgba(159, 227, 255, .4); }
+
+  /* A small glass panel that rises from the button: two tall faders, rain and sound. */
+  .mixer {
+    position: absolute; right: 0; bottom: calc(100% + 16px); z-index: 2;
+    display: grid; grid-template-columns: 56px 56px; gap: 12px 16px; padding: 16px;
+    border-radius: 24px; background: rgba(22, 22, 21, .56); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%);
+    box-shadow: 0 16px 40px #000a;
+    transform-origin: bottom right; opacity: 0; transform: translateY(8px) scale(.96); visibility: hidden;
+    transition: opacity var(--t-mid) var(--s-curve), transform var(--t-mid) var(--s-curve), visibility 0ms linear var(--t-mid);
+  }
+  .mixer.is-open { opacity: 1; transform: none; visibility: visible; transition-delay: 0ms; }
+  .fader {
+    position: relative; width: 56px; height: 160px; border-radius: 20px; overflow: hidden;
+    background: rgba(229, 223, 213, .1); border: 1px solid var(--line);
+    cursor: ns-resize; touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  .fader__fill {
+    position: absolute; inset: auto 0 0; height: calc(var(--v, 0) * 100%);
+    background: var(--paper);
+    transition: height var(--t-mid) var(--s-curve);
+  }
+  .fader.is-dragging .fader__fill { transition-duration: 0ms; }
+  .fader[data-kind="rain"] .fader__fill { background: linear-gradient(var(--water), #6cc8f0); }
+  .fader__icon {
+    position: absolute; left: 50%; bottom: 12px; width: 20px; height: 20px; margin-left: -10px;
+    color: var(--muted); transition: color var(--t-short) var(--s-curve);
+  }
+  .fader__icon svg { width: 20px; height: 20px; display: block; }
+  .fader.is-covered .fader__icon { color: #0b0b0b; }
+  .fader__label { text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
+  .fader__label b { display: block; font-weight: 600; color: var(--paper); }
+</style>
+</head>
+<body>
+<main class="gallery">
+  <h1 class="gallery__title">Water Front</h1>
+  <div class="perfs" aria-hidden="true"></div>
+  <div class="stage"><div class="reel"></div><canvas class="rain" aria-hidden="true"></canvas></div>
+  <div class="perfs" aria-hidden="true"></div>
+  <div class="bar">
+    <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Squeeze photographs" data-tip="Squeeze"><span class="switch__well"><span class="switch__thumb"></span></span></button>
+    <span class="bar__space"></span>
+    <div class="bar__nav">
+      <button class="glass-btn" type="button" data-nav="prev" aria-label="Previous photograph"></button>
+      <button class="glass-btn" type="button" data-nav="next" aria-label="Next photograph"></button>
+    </div>
+    <span class="bar__space"></span>
+    <div class="bar__weather weather">
+      <button class="glass-btn mixer-btn" type="button" aria-expanded="false" aria-controls="mixer" aria-label="Weather" data-tip="Weather"></button>
+      <div class="mixer" id="mixer" role="group" aria-label="Weather">
+        <div class="fader" data-kind="rain" role="slider" tabindex="0" aria-label="Rainfall" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="fader__fill"></span><span class="fader__icon"></span>
+        </div>
+        <div class="fader" data-kind="sound" role="slider" tabindex="0" aria-label="Rain sound" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="fader__fill"></span><span class="fader__icon"></span>
+        </div>
+        <div class="fader__label" data-for="rain"><b>Rain</b><span>Off</span></div>
+        <div class="fader__label" data-for="sound"><b>Sound</b><span>Off</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="perfs" aria-hidden="true"></div>
+</main>
+<script type="module">
+  import { mountFrame } from './frame.js';
+  import { moodFor, dragValue, sliderKeys, ICONS } from './rain.js';
+
+  const { rain, sound } = mountFrame();
+  const button = document.querySelector('.mixer-btn');
+  const panel = document.querySelector('.mixer');
+  const levels = { rain: 0, sound: 0 };
+  const unlock = () => sound.unlock();
+
+  const words = {
+    rain: v => moodFor(v),
+    sound: v => v <= 0 ? 'Off' : `${Math.round(v * 100)}%`,
+  };
+  const icons = {
+    rain: v => v > 0 ? ICONS.dropFilled : ICONS.dropOutline,
+    sound: v => v > 0 ? ICONS.soundOn : ICONS.soundOff,
+  };
+
+  function render() {
+    for (const fader of panel.querySelectorAll('.fader')) {
+      const kind = fader.dataset.kind;
+      const v = levels[kind];
+      fader.style.setProperty('--v', v);
+      fader.classList.toggle('is-covered', v > .2);
+      fader.querySelector('.fader__icon').innerHTML = icons[kind](v);
+      fader.setAttribute('aria-valuenow', Math.round(v * 100));
+      fader.setAttribute('aria-valuetext', words[kind](v));
+      panel.querySelector(`[data-for="${kind}"] span`).textContent = words[kind](v);
+    }
+    const on = levels.rain > 0;
+    button.classList.toggle('is-on', on);
+    button.innerHTML = on ? ICONS.cloudFilled : ICONS.cloudOutline;
+  }
+
+  for (const fader of panel.querySelectorAll('.fader')) {
+    const kind = fader.dataset.kind;
+    const set = (next, dragging) => {
+      levels[kind] = Math.max(0, Math.min(1, next));
+      fader.classList.toggle('is-dragging', !!dragging);
+      rain.set(levels.rain);
+      sound.set(levels.sound, levels.rain);
+      render();
+    };
+    // Tapping a fader jumps it to that height; dragging moves it from there.
+    fader.addEventListener('pointerdown', event => {
+      const box = fader.getBoundingClientRect();
+      set(1 - (event.clientY - box.top) / box.height, true);
+    });
+    dragValue(fader, { get: () => levels[kind], set, axis: 'y', span: 160, unlock });
+    sliderKeys(fader, { get: () => levels[kind], set, unlock });
+  }
+
+  let opened = false;
+  function open(state) {
+    panel.classList.toggle('is-open', state);
+    button.setAttribute('aria-expanded', String(state));
+    if (state && !opened) {
+      // Opening the mixer the first time starts a steady rain, so the panel shows its effect at once.
+      opened = true;
+      levels.rain = .45;
+      rain.set(levels.rain);
+      render();
+    }
+  }
+  button.addEventListener('click', () => { unlock(); open(!panel.classList.contains('is-open')); });
+  document.addEventListener('pointerdown', event => {
+    if (!event.target.closest('.weather')) open(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel.classList.contains('is-open')) { open(false); button.focus(); }
+  });
+
+  render();
+</script>
+</body>
+</html>

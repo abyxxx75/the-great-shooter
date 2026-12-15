@@ -14,11 +14,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="css/film-ui.css?v=film-slider-4">
-<link rel="stylesheet" href="css/collection.css?v=element-switch-1">
+<link rel="stylesheet" href="css/collection.css?v=film-switch-1">
 <link rel="stylesheet" href="css/control-materials.css?v=elements-2">
-<link rel="stylesheet" href="css/gallery-effects.css?v=element-switch-2">
+<link rel="stylesheet" href="css/gallery-effects.css?v=film-switch-1">
 <script src="js/film-nav.js" defer></script>
-<script type="module" src="js/collection.js?v=element-switch-1"></script>
+<script type="module" src="js/collection.js?v=film-switch-1"></script>
 <meta name="referrer" content="no-referrer">
 </head>
 <body class="theme-noon collection-page" data-control-material="sun">
@@ -33,10 +33,10 @@
   <a href="index.html" class="wordmark" data-cursor="" aria-label="The Great Shooter — home"><svg class="wordmark__logo" role="img" aria-hidden="true"><use href="#tgs-icon"></use></svg></a>
 
   <nav class="nav-primary">
-    <a href="index.html#daybreak" data-cursor="">Daybreak</a>
-    <a href="index.html#noon" data-cursor="">Noon</a>
-    <a href="index.html#night" data-cursor="">Night</a>
-    <a href="index.html#waterfront" data-cursor="">Water Front</a>
+    <a href="daybreak.html" data-cursor="">Daybreak</a>
+    <a href="noon.html" data-cursor="">Noon</a>
+    <a href="night.html" data-cursor="">Night</a>
+    <a href="waterfront.html" data-cursor="">Water Front</a>
     <a href="index.html#about" data-cursor="">About</a>
   </nav>
 
@@ -47,10 +47,10 @@
 
 <div class="menu-overlay" id="menuOverlay">
   <nav class="menu-overlay__nav">
-    <a href="index.html#daybreak" data-index="01">Daybreak</a>
-    <a href="index.html#noon" data-index="02">Noon</a>
-    <a href="index.html#night" data-index="03">Night</a>
-    <a href="index.html#waterfront" data-index="04">Water Front</a>
+    <a href="daybreak.html" data-index="01">Daybreak</a>
+    <a href="noon.html" data-index="02">Noon</a>
+    <a href="night.html" data-index="03">Night</a>
+    <a href="waterfront.html" data-index="04">Water Front</a>
     <a href="index.html#about" data-index="05">About</a>
   </nav>
 </div>
@@ -63,21 +63,22 @@
         <p class="collection-label">Collection 02 / 04 · 34 photographs</p>
       </div>
       <div class="project-hero__media"><img src="assets/photos/noon-01.jpg" width="1600" height="2133" alt="Sunburst through blue midday cloud" fetchpriority="high"></div>
-      <a class="collection-hero__cue collection-label" href="#photographs">(Scroll) ↓</a>
+      <a class="collection-hero__cue collection-label" href="#photographs">View photographs ↓</a>
       <a class="collection-hero__brand" href="index.html" aria-label="The Great Shooter — home">
         <svg aria-hidden="true"><use href="#tgs-icon"></use></svg>
       </a>
     </section>
   </div>
 
-  <section class="collection-intro" id="photographs" aria-labelledby="storyTitle">
+  <section class="collection-intro" aria-labelledby="storyTitle">
     <p class="collection-label">About the series</p>
     <h2 id="storyTitle">High sun. Hard light. Open sky.</h2>
     <p class="collection-intro__description">The flat, saturated hours in the middle of the day, when the sun sits too high to cast a story and the sky turns the most saturated blue it gets all day. No shadow to hide in, no golden edge to soften it — every frame from the series, hard light and hard cloud.</p>
   </section>
 
-  <section class="collection-run" aria-label="Noon photographs">
+  <section class="collection-run" id="photographs" aria-label="Noon photographs">
     <div class="collection-gallery">
+      <div class="film-heading"><h2>Noon</h2></div>
       <p id="galleryHint" class="collection-gallery__hint collection-sr-only">Swipe horizontally to browse the photographs.</p>
       <div class="film-strip film-strip--control">
         <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
@@ -93,116 +94,114 @@
             <div class="collection-frame__viewport"><img src="assets/photos/noon-01.jpg" width="1600" height="2133" alt="Sunburst through blue midday cloud" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-02.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-02.jpg" width="1600" height="2133" alt="Bright sun above billowing clouds and a low rooftop" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-03.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-03.jpg" width="1600" height="2133" alt="A white cloud rises into an open blue sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-04.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-04.jpg" width="1600" height="2133" alt="Wispy clouds above a roof edge and treetop" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 786">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-05.jpg" width="1600" height="786" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-05.jpg" width="1600" height="786" alt="A rippled cloud field stretches above a low roofline" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-06.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-06.jpg" width="1600" height="2133" alt="Sunlit cloud edges frame a deep blue opening" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-07.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-07.jpg" width="1600" height="2133" alt="A small bright cloud floats over a darker bank and trees" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-09.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-09.jpg" width="1600" height="2133" alt="Light breaks past a cloud above a dark treetop" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-10.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-10.jpg" width="1600" height="2133" alt="A tall blue-grey cloud edged with bright sunlight" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-11.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-11.jpg" width="1600" height="2133" alt="High sun above a small bank of white clouds" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-12.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-12.jpg" width="1600" height="2133" alt="A streetlamp and roof beneath a hazy midday sun" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-13.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-13.jpg" width="1600" height="2133" alt="A green rocky ridge beneath a clear patch of sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-14.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-14.jpg" width="1600" height="2133" alt="Twin streetlights line a road beneath pale blue sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-15.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-15.jpg" width="1600" height="2133" alt="A dark hillside slopes toward a distant town" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-17.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-17.jpg" width="1600" height="2133" alt="Streetlights overlook a valley under a long cloud" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-18.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-18.jpg" width="1600" height="2133" alt="A green rocky outcrop beneath a pale sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-19.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-19.jpg" width="1600" height="2133" alt="Overhanging branches frame fields and distant hills" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-20.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-20.jpg" width="1600" height="2133" alt="Textured white clouds above a sloping rock face" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-21.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-21.jpg" width="1600" height="2133" alt="A lone tree below a wide band of patterned cloud" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 900">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-22.jpg" width="1600" height="900" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-22.jpg" width="1600" height="900" alt="A leafy tree overlooks a hazy town" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 900">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-23.jpg" width="1600" height="900" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-23.jpg" width="1600" height="900" alt="Trees scattered across a grassy ridge beneath rippled clouds" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-24.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-24.jpg" width="1600" height="2133" alt="Tall grasses reach into a bright blue sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-25.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-25.jpg" width="1600" height="2133" alt="Clouds hang over a green hillside" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-26.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-26.jpg" width="1600" height="2133" alt="A sunlit green field below a long rocky ridge" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-27.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-27.jpg" width="1600" height="2133" alt="Clouds curl around an open blue patch above a field" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-28.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-28.jpg" width="1600" height="2133" alt="A spreading tree rises above low vegetation" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-29.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-29.jpg" width="1600" height="2133" alt="A slender communications mast beneath blue-grey clouds" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-30.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-30.jpg" width="1600" height="2133" alt="Antennas at the top of a mast against textured cloud" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-31.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-31.jpg" width="1600" height="2133" alt="A sweep of small white clouds set against deep blue" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-32.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-32.jpg" width="1600" height="2133" alt="Patches of white cloud scattered across a dark blue sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-33.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-33.jpg" width="1600" height="2133" alt="Silhouetted palm fronds below a ceiling of mottled clouds" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-35.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-35.jpg" width="1600" height="2133" alt="A person stands on a pale rock overlooking a hazy valley" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-36.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-36.jpg" width="1600" height="2133" alt="A broad rock shelf overlooks trees and distant hills" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/noon-37.jpg" width="1600" height="2133" alt="Noon — hard light and open sky" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/noon-37.jpg" width="1600" height="2133" alt="A town spreads across a valley below layered blue hills" loading="lazy" decoding="async"></div>
           </figure>
         </div>
       </div>
-      <div class="film-strip film-strip--bottom" aria-hidden="true">
-        <div class="film-strip__perforations"><span class="film-strip__holes"></span></div>
+      <div class="film-strip film-strip--bottom">
+        <div class="film-steps"></div>
+        <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
       </div>
     </div>
   </section>
 
-  <div class="collection-marquee" id="collectionEnd" aria-hidden="true">
-    <div class="collection-marquee__track"><span>Noon</span><span>Noon</span><span>Noon</span></div>
-  </div>
-  <a href="night.html" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
+  <a href="night.html" id="collectionEnd" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
     <span id="nextPrompt" class="collection-label">Next collection · 03 / 04</span>
     <div class="collection-next__media"><img src="assets/photos/night-01.jpg" width="1600" height="2133" alt="" loading="lazy" decoding="async"></div>
     <h2 id="nextTitle">Night <span aria-hidden="true">↗</span></h2>
@@ -218,10 +217,10 @@
 
   <div class="footer__grid">
     <nav class="footer__nav">
-      <a href="index.html#daybreak">Daybreak</a>
-      <a href="index.html#noon">Noon</a>
-      <a href="index.html#night">Night</a>
-      <a href="index.html#waterfront">Water Front</a>
+      <a href="daybreak.html">Daybreak</a>
+      <a href="noon.html">Noon</a>
+      <a href="night.html">Night</a>
+      <a href="waterfront.html">Water Front</a>
       <a href="index.html#about">About</a>
     </nav>
   </div>

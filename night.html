@@ -14,11 +14,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="css/film-ui.css?v=film-slider-4">
-<link rel="stylesheet" href="css/collection.css?v=element-switch-1">
+<link rel="stylesheet" href="css/collection.css?v=film-switch-1">
 <link rel="stylesheet" href="css/control-materials.css?v=elements-2">
-<link rel="stylesheet" href="css/gallery-effects.css?v=element-switch-2">
+<link rel="stylesheet" href="css/gallery-effects.css?v=film-switch-1">
 <script src="js/film-nav.js" defer></script>
-<script type="module" src="js/collection.js?v=element-switch-1"></script>
+<script type="module" src="js/collection.js?v=film-switch-1"></script>
 <meta name="referrer" content="no-referrer">
 </head>
 <body class="theme-night collection-page" data-control-material="sand">
@@ -33,10 +33,10 @@
   <a href="index.html" class="wordmark" data-cursor="" aria-label="The Great Shooter — home"><svg class="wordmark__logo" role="img" aria-hidden="true"><use href="#tgs-icon"></use></svg></a>
 
   <nav class="nav-primary">
-    <a href="index.html#daybreak" data-cursor="">Daybreak</a>
-    <a href="index.html#noon" data-cursor="">Noon</a>
-    <a href="index.html#night" data-cursor="">Night</a>
-    <a href="index.html#waterfront" data-cursor="">Water Front</a>
+    <a href="daybreak.html" data-cursor="">Daybreak</a>
+    <a href="noon.html" data-cursor="">Noon</a>
+    <a href="night.html" data-cursor="">Night</a>
+    <a href="waterfront.html" data-cursor="">Water Front</a>
     <a href="index.html#about" data-cursor="">About</a>
   </nav>
 
@@ -47,10 +47,10 @@
 
 <div class="menu-overlay" id="menuOverlay">
   <nav class="menu-overlay__nav">
-    <a href="index.html#daybreak" data-index="01">Daybreak</a>
-    <a href="index.html#noon" data-index="02">Noon</a>
-    <a href="index.html#night" data-index="03">Night</a>
-    <a href="index.html#waterfront" data-index="04">Water Front</a>
+    <a href="daybreak.html" data-index="01">Daybreak</a>
+    <a href="noon.html" data-index="02">Noon</a>
+    <a href="night.html" data-index="03">Night</a>
+    <a href="waterfront.html" data-index="04">Water Front</a>
     <a href="index.html#about" data-index="05">About</a>
   </nav>
 </div>
@@ -63,21 +63,22 @@
         <p class="collection-label">Collection 03 / 04 · 8 photographs</p>
       </div>
       <div class="project-hero__media"><img src="assets/photos/night-01.jpg" width="1600" height="2133" alt="A lit house beneath a deep navy night sky" fetchpriority="high"></div>
-      <a class="collection-hero__cue collection-label" href="#photographs">(Scroll) ↓</a>
+      <a class="collection-hero__cue collection-label" href="#photographs">View photographs ↓</a>
       <a class="collection-hero__brand" href="index.html" aria-label="The Great Shooter — home">
         <svg aria-hidden="true"><use href="#tgs-icon"></use></svg>
       </a>
     </section>
   </div>
 
-  <section class="collection-intro" id="photographs" aria-labelledby="storyTitle">
+  <section class="collection-intro" aria-labelledby="storyTitle">
     <p class="collection-label">About the series</p>
     <h2 id="storyTitle">The last light, and what follows.</h2>
     <p class="collection-intro__description">The hour the sky stops arguing with itself and just goes dark. The shortest series of the four — night is harder to catch honestly, and most of what gets shot at dusk is really just noon with the colour pulled out of it. Every frame that held up is here.</p>
   </section>
 
-  <section class="collection-run" aria-label="Night photographs">
+  <section class="collection-run" id="photographs" aria-label="Night photographs">
     <div class="collection-gallery">
+      <div class="film-heading"><h2>Night</h2></div>
       <p id="galleryHint" class="collection-gallery__hint collection-sr-only">Swipe horizontally to browse the photographs.</p>
       <div class="film-strip film-strip--control">
         <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
@@ -93,38 +94,36 @@
             <div class="collection-frame__viewport"><img src="assets/photos/night-01.jpg" width="1600" height="2133" alt="A lit house beneath a deep navy night sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 1200">
-            <div class="collection-frame__viewport"><img src="assets/photos/night-02.jpg" width="1600" height="1200" alt="Night — last light going to blue" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/night-02.jpg" width="1600" height="1200" alt="Tree branches frame the pale band beneath a grey evening sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/night-03.jpg" width="1600" height="2133" alt="Night — last light going to blue" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/night-03.jpg" width="1600" height="2133" alt="A tall gradient of dusk above a thin line of distant trees" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 1200">
-            <div class="collection-frame__viewport"><img src="assets/photos/night-04.jpg" width="1600" height="1200" alt="Night — last light going to blue" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/night-04.jpg" width="1600" height="1200" alt="A broad amber horizon below the fading blue sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/night-05.jpg" width="1600" height="2133" alt="Night — last light going to blue" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/night-05.jpg" width="1600" height="2133" alt="Power lines cross the evening light beside a building" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/night-06.jpg" width="1600" height="2133" alt="Night — last light going to blue" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/night-06.jpg" width="1600" height="2133" alt="Conifer silhouettes against the last light" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/night-07.jpg" width="1600" height="2133" alt="Night — last light going to blue" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/night-07.jpg" width="1600" height="2133" alt="Grey clouds gather above a dark foreground" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
             <div class="collection-frame__viewport"><img src="assets/photos/waterfront-05.jpg" width="1600" height="2133" alt="Cattle silhouetted on a dark ridge beneath a golden sun and layered clouds" loading="lazy" decoding="async"></div>
           </figure>
         </div>
       </div>
-      <div class="film-strip film-strip--bottom" aria-hidden="true">
-        <div class="film-strip__perforations"><span class="film-strip__holes"></span></div>
+      <div class="film-strip film-strip--bottom">
+        <div class="film-steps"></div>
+        <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
       </div>
     </div>
   </section>
 
-  <div class="collection-marquee" id="collectionEnd" aria-hidden="true">
-    <div class="collection-marquee__track"><span>Night</span><span>Night</span><span>Night</span></div>
-  </div>
-  <a href="waterfront.html" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
+  <a href="waterfront.html" id="collectionEnd" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
     <span id="nextPrompt" class="collection-label">Next collection · 04 / 04</span>
     <div class="collection-next__media"><img src="assets/photos/waterfront-01.jpg" width="1600" height="2133" alt="" loading="lazy" decoding="async"></div>
     <h2 id="nextTitle">Water Front <span aria-hidden="true">↗</span></h2>
@@ -140,10 +139,10 @@
 
   <div class="footer__grid">
     <nav class="footer__nav">
-      <a href="index.html#daybreak">Daybreak</a>
-      <a href="index.html#noon">Noon</a>
-      <a href="index.html#night">Night</a>
-      <a href="index.html#waterfront">Water Front</a>
+      <a href="daybreak.html">Daybreak</a>
+      <a href="noon.html">Noon</a>
+      <a href="night.html">Night</a>
+      <a href="waterfront.html">Water Front</a>
       <a href="index.html#about">About</a>
     </nav>
   </div>

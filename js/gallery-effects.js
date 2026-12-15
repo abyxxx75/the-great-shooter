@@ -1,5 +1,5 @@
-import { createRainAudio } from './rain-audio.js?v=1';
 import { getPlayhead } from './control-playheads.js?v=elements-2';
+import { createFilmSwitch } from './film-switch.js';
 
 const THEMES = {
   lava: { label: 'Lava rainfall', duration: 2.4 },
@@ -10,18 +10,12 @@ const THEMES = {
 
 export function createGalleryEffects({ stage, reduced, material }) {
   const theme = THEMES[material] || THEMES.lava;
-  const skin = getPlayhead(material);
   let enabled = false;
   let visible = false;
   let pageActive = true;
-  let soundEnabled = false;
-  let audio;
-  let soundRequest = 0;
-  const ambience = createRainAudio();
-
   const rain = document.createElement('div');
   rain.className = 'gallery-weather';
-  rain.dataset.material = skin.material;
+  rain.dataset.material = material;
   rain.setAttribute('aria-hidden', 'true');
   // Fixed particle count, with decorative motion independent of gallery dragging.
   for (let i = 0; i < 30; i++) {
@@ -33,39 +27,21 @@ export function createGalleryEffects({ stage, reduced, material }) {
     rain.append(drop);
   }
 
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'gallery-weather-toggle';
-  toggle.dataset.material = skin.material;
-  toggle.setAttribute('role', 'switch');
-  toggle.setAttribute('aria-label', theme.label);
   // The slider and switch share artwork, but each SVG needs unique paint IDs.
-  const artwork = skin.artwork.replace(/\sclass="[^"]*"/g, '')
+  const artwork = getPlayhead(material).artwork.replace(/\sclass="[^"]*"/g, '')
     .replace(/id="([^"]+)"/g, 'id="weather-$1"')
     .replace(/url\(#([^)]+)\)/g, 'url(#weather-$1)');
-  toggle.innerHTML = `<span class="gallery-weather-toggle__well" aria-hidden="true">
-    <span class="gallery-weather-toggle__scene"></span>
-    <svg class="gallery-weather-toggle__power" viewBox="0 0 24 24" fill="none"><path d="M12 3v8M7 5a9 9 0 1 0 10 0"/></svg>
-    <span class="gallery-weather-toggle__thumb"><span class="gallery-weather-toggle__element">${artwork}</span></span>
-  </span>`;
+  const toggle = createFilmSwitch(theme.label, 'gallery-weather-toggle',
+    `<span class="gallery-weather-toggle__element">${artwork}</span>`);
+  toggle.dataset.material = material;
 
-  const sound = document.createElement('button');
-  sound.type = 'button';
-  sound.className = 'gallery-ambience';
-  sound.setAttribute('aria-label', 'Ambient sound');
-  sound.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="gallery-ambience__waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="gallery-ambience__mute" d="m17 10 4 4m0-4-4 4"/></svg>';
-  stage.append(rain, toggle, sound);
-
-  function renderSound() {
-    sound.setAttribute('aria-pressed', String(soundEnabled));
-    sound.title = soundEnabled ? 'Mute ambience' : 'Enable ambience';
-  }
+  stage.append(rain);
+  stage.querySelector('.film-strip--bottom').append(toggle);
 
   function update() {
     const active = enabled && visible && pageActive && !document.hidden;
     rain.classList.toggle('is-active', active);
     rain.classList.toggle('is-moving', active && !reduced.matches);
-    ambience.update(audio, active && soundEnabled);
   }
 
   function renderToggle() {
@@ -74,32 +50,6 @@ export function createGalleryEffects({ stage, reduced, material }) {
     update();
   }
   toggle.addEventListener('click', () => { enabled = !enabled; renderToggle(); });
-
-  sound.addEventListener('click', async () => {
-    const request = ++soundRequest;
-    soundEnabled = !soundEnabled;
-    renderSound();
-    update();
-    if (!soundEnabled) { sound.removeAttribute('aria-busy'); return; }
-    sound.setAttribute('aria-busy', 'true');
-    try {
-      const AudioEngine = window.AudioContext || window.webkitAudioContext;
-      if (!AudioEngine) throw new Error('Audio unavailable');
-      audio ||= new AudioEngine();
-      await audio.resume();
-      if (request !== soundRequest) return;
-      if (audio.state !== 'running') throw new Error('Audio did not start');
-      update();
-    } catch {
-      if (request !== soundRequest) return;
-      soundEnabled = false;
-      renderSound();
-      sound.title = 'Sound could not start. Click to try again.';
-      update();
-    } finally {
-      if (request === soundRequest) sound.removeAttribute('aria-busy');
-    }
-  });
 
   const resize = new ResizeObserver(() => rain.style.setProperty('--weather-travel', `${rain.clientHeight + 50}px`));
   resize.observe(rain);
@@ -112,14 +62,8 @@ export function createGalleryEffects({ stage, reduced, material }) {
   reduced.addEventListener('change', update);
   window.addEventListener('pagehide', () => {
     pageActive = false;
-    soundEnabled = false;
-    soundRequest++;
-    sound.removeAttribute('aria-busy');
-    renderSound();
     update();
-    void audio?.suspend().catch(() => {});
   });
   window.addEventListener('pageshow', () => { pageActive = true; update(); });
-  renderSound();
   renderToggle();
 }

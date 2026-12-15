@@ -1,12 +1,13 @@
 import { createControlMaterial } from './control-material.js?v=elements-2';
 
 /* Shared gestures and liquid feedback for every photographic collection. */
-export function createGalleryControls({ stage, viewport, slider, fill, reduced, getState, seek, move, material = 'lava' }) {
+export function createGalleryControls({ stage, viewport, slider, fill, reduced, getState, seek, move, startPhotoPress, material = 'lava' }) {
   const control = slider.closest('.film-strip__slider');
   const { dew, body, light, meniscus, headOffset, paint: paintMaterial } = createControlMaterial({
     control, fill, stage, reduced, material,
   });
 
+  const steps = stage.querySelector('.film-steps');
   const arrows = [-1, 1].map(direction => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -16,7 +17,7 @@ export function createGalleryControls({ stage, viewport, slider, fill, reduced, 
     button.addEventListener('click', event => {
       if (button.getAttribute('aria-disabled') !== 'true') move(direction, undefined, event.detail > 0);
     });
-    stage.append(button);
+    steps.append(button);
     return button;
   });
 
@@ -124,10 +125,12 @@ export function createGalleryControls({ stage, viewport, slider, fill, reduced, 
   }
   viewport.addEventListener('dragstart', event => event.preventDefault());
   viewport.addEventListener('pointerdown', event => {
-    if (drag || !event.isPrimary || event.button !== 0) return;
+    if (drag || event.button !== 0) return;
+    suppressClick = false;
+    if (startPhotoPress(event)) return;
+    if (!event.isPrimary) return;
     const state = getState();
     if (event.pointerType === 'touch' && !state.pinned) return;
-    suppressClick = false;
     drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY,
       position: state.x, active: false };
     if (event.pointerType === 'mouse') viewport.setPointerCapture(event.pointerId);

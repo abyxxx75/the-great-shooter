@@ -14,11 +14,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="css/film-ui.css?v=film-slider-4">
-<link rel="stylesheet" href="css/collection.css?v=element-switch-1">
+<link rel="stylesheet" href="css/collection.css?v=film-switch-1">
 <link rel="stylesheet" href="css/control-materials.css?v=elements-2">
-<link rel="stylesheet" href="css/gallery-effects.css?v=element-switch-2">
+<link rel="stylesheet" href="css/gallery-effects.css?v=film-switch-1">
 <script src="js/film-nav.js" defer></script>
-<script type="module" src="js/collection.js?v=element-switch-1"></script>
+<script type="module" src="js/collection.js?v=film-switch-1"></script>
 <meta name="referrer" content="no-referrer">
 </head>
 <body class="theme-daybreak collection-page" data-control-material="lava">
@@ -33,10 +33,10 @@
   <a href="index.html" class="wordmark" data-cursor="" aria-label="The Great Shooter — home"><svg class="wordmark__logo" role="img" aria-hidden="true"><use href="#tgs-icon"></use></svg></a>
 
   <nav class="nav-primary">
-    <a href="index.html#daybreak" data-cursor="">Daybreak</a>
-    <a href="index.html#noon" data-cursor="">Noon</a>
-    <a href="index.html#night" data-cursor="">Night</a>
-    <a href="index.html#waterfront" data-cursor="">Water Front</a>
+    <a href="daybreak.html" data-cursor="">Daybreak</a>
+    <a href="noon.html" data-cursor="">Noon</a>
+    <a href="night.html" data-cursor="">Night</a>
+    <a href="waterfront.html" data-cursor="">Water Front</a>
     <a href="index.html#about" data-cursor="">About</a>
   </nav>
 
@@ -47,10 +47,10 @@
 
 <div class="menu-overlay" id="menuOverlay">
   <nav class="menu-overlay__nav">
-    <a href="index.html#daybreak" data-index="01">Daybreak</a>
-    <a href="index.html#noon" data-index="02">Noon</a>
-    <a href="index.html#night" data-index="03">Night</a>
-    <a href="index.html#waterfront" data-index="04">Water Front</a>
+    <a href="daybreak.html" data-index="01">Daybreak</a>
+    <a href="noon.html" data-index="02">Noon</a>
+    <a href="night.html" data-index="03">Night</a>
+    <a href="waterfront.html" data-index="04">Water Front</a>
     <a href="index.html#about" data-index="05">About</a>
   </nav>
 </div>
@@ -63,21 +63,22 @@
         <p class="collection-label">Collection 01 / 04 · 20 photographs</p>
       </div>
       <div class="project-hero__media"><img src="assets/photos/daybreak-11.jpg" width="1600" height="2133" alt="Golden sunrise reflected on the water, framed by dark foreground trees" fetchpriority="high"></div>
-      <a class="collection-hero__cue collection-label" href="#photographs">(Scroll) ↓</a>
+      <a class="collection-hero__cue collection-label" href="#photographs">View photographs ↓</a>
       <a class="collection-hero__brand" href="index.html" aria-label="The Great Shooter — home">
         <svg aria-hidden="true"><use href="#tgs-icon"></use></svg>
       </a>
     </section>
   </div>
 
-  <section class="collection-intro" id="photographs" aria-labelledby="storyTitle">
+  <section class="collection-intro" aria-labelledby="storyTitle">
     <p class="collection-label">About the series</p>
     <h2 id="storyTitle">Showing up for first light.</h2>
     <p class="collection-intro__description">The half hour before and after sunrise, shot from the same stretch of water on different mornings — low sun, long shadow, and a stillness that never survives past 7am. Every frame from the series, gathered over two years of showing up early.</p>
   </section>
 
-  <section class="collection-run" aria-label="Daybreak photographs">
+  <section class="collection-run" id="photographs" aria-label="Daybreak photographs">
     <div class="collection-gallery">
+      <div class="film-heading"><h2>Daybreak</h2></div>
       <p id="galleryHint" class="collection-gallery__hint collection-sr-only">Swipe horizontally to browse the photographs.</p>
       <div class="film-strip film-strip--control">
         <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
@@ -99,37 +100,37 @@
             <div class="collection-frame__viewport"><img src="assets/photos/daybreak-03.jpg" width="1600" height="843" alt="A wide view of clouded morning sky above trees, grass and distant buildings" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-04.jpg" width="1600" height="2133" alt="Daybreak photograph 04 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-04.jpg" width="1600" height="2133" alt="Sunlight breaks through a dark cloud below a small bright cloud" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-05.jpg" width="1600" height="2133" alt="Daybreak photograph 05 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-05.jpg" width="1600" height="2133" alt="Bright sun at the edge of a cloud beside a silhouetted treetop" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-08.jpg" width="1600" height="2133" alt="Daybreak photograph 08 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-08.jpg" width="1600" height="2133" alt="Low sunlight peeks beneath an overhanging rock" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-09.jpg" width="1600" height="2133" alt="Daybreak photograph 09 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-09.jpg" width="1600" height="2133" alt="A muted orange glow hangs above a dark treeline" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-10.jpg" width="1600" height="2133" alt="Daybreak photograph 10 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-10.jpg" width="1600" height="2133" alt="The rising sun shines through the crown of a lone tree" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
             <div class="collection-frame__viewport"><img src="assets/photos/daybreak-11.jpg" width="1600" height="2133" alt="Golden sunrise reflected on the water, framed by dark foreground trees" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-12.jpg" width="1600" height="2133" alt="Daybreak photograph 12 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-12.jpg" width="1600" height="2133" alt="A tree stands high on sloping stone beneath rippled clouds" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
             <div class="collection-frame__viewport"><img src="assets/photos/daybreak-13.jpg" width="1600" height="2133" alt="Orange sun just behind a rocky slope beneath a patterned cloud bank" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-14.jpg" width="1600" height="2133" alt="Daybreak photograph 14 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-14.jpg" width="1600" height="2133" alt="A leafy tree borders a rocky path in morning light" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-17.jpg" width="1600" height="2133" alt="Daybreak photograph 17 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-17.jpg" width="1600" height="2133" alt="A distant tree on ridged rock beneath an open blue sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-18.jpg" width="1600" height="2133" alt="Daybreak photograph 18 — first light over rock and treeline" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/daybreak-18.jpg" width="1600" height="2133" alt="A broad tree in silhouette on the crest of the ridge" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
             <div class="collection-frame__viewport"><img src="assets/photos/daybreak-19.jpg" width="1600" height="2133" alt="A lone tree on a rock ridge beneath blue sky and a diagonal bank of clouds" loading="lazy" decoding="async"></div>
@@ -151,16 +152,14 @@
           </figure>
         </div>
       </div>
-      <div class="film-strip film-strip--bottom" aria-hidden="true">
-        <div class="film-strip__perforations"><span class="film-strip__holes"></span></div>
+      <div class="film-strip film-strip--bottom">
+        <div class="film-steps"></div>
+        <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
       </div>
     </div>
   </section>
 
-  <div class="collection-marquee" id="collectionEnd" aria-hidden="true">
-    <div class="collection-marquee__track"><span>Daybreak</span><span>Daybreak</span><span>Daybreak</span></div>
-  </div>
-  <a href="noon.html" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
+  <a href="noon.html" id="collectionEnd" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
     <span id="nextPrompt" class="collection-label">Next collection · 02 / 04</span>
     <div class="collection-next__media"><img src="assets/photos/noon-01.jpg" width="1600" height="2133" alt="" loading="lazy" decoding="async"></div>
     <h2 id="nextTitle">Noon <span aria-hidden="true">↗</span></h2>
@@ -176,10 +175,10 @@
 
   <div class="footer__grid">
     <nav class="footer__nav">
-      <a href="index.html#daybreak">Daybreak</a>
-      <a href="index.html#noon">Noon</a>
-      <a href="index.html#night">Night</a>
-      <a href="index.html#waterfront">Water Front</a>
+      <a href="daybreak.html">Daybreak</a>
+      <a href="noon.html">Noon</a>
+      <a href="night.html">Night</a>
+      <a href="waterfront.html">Water Front</a>
       <a href="index.html#about">About</a>
     </nav>
   </div>

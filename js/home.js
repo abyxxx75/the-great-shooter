@@ -4,8 +4,6 @@
   const hero = document.querySelector('.home-hero');
   const openingMedia = document.querySelector('[data-opening-media]');
   const openingTitle = document.querySelector('.home-hero__title');
-  const intro = document.querySelector('.home-intro');
-  const statement = document.querySelector('[data-scroll-words]');
   const run = document.querySelector('.chapter-run');
   const stage = run.querySelector('.chapter-stage');
   const track = run.querySelector('.chapter-track');
@@ -26,13 +24,6 @@
   let needsMeasure = true;
   let geometry = {};
 
-  const words = statement.textContent.trim().split(/\s+/).map(word => {
-    const span = document.createElement('span');
-    span.className = 'home-intro__word';
-    span.textContent = word;
-    return span;
-  });
-  statement.replaceChildren(...words.flatMap(word => [word, document.createTextNode(' ')]));
   const scenes = chapters.map(chapter => ({
     chapter,
     title: chapter.querySelector('.chapter__title'),
@@ -63,8 +54,6 @@
     geometry = {
       viewport: window.innerHeight,
       heroHeight: hero.offsetHeight,
-      introTop: intro.getBoundingClientRect().top + y,
-      introHeight: intro.offsetHeight,
       start: run.getBoundingClientRect().top + y,
       end: run.getBoundingClientRect().top + y + run.offsetHeight,
       width,
@@ -86,7 +75,6 @@
       openingTitle.style.removeProperty('transform');
       openingTitle.style.removeProperty('opacity');
       pauseImage.style.removeProperty('transform');
-      words.forEach(word => word.style.removeProperty('opacity'));
     }
   }
 
@@ -99,13 +87,6 @@
         openingMedia.style.transform = `translate3d(0,${progress * 36}px,0)`;
         openingTitle.style.transform = `translate3d(0,${progress * 90}px,0)`;
         openingTitle.style.opacity = 1 - progress * .6;
-      }
-      if (y + g.viewport >= g.introTop && y <= g.introTop + g.introHeight) {
-        const progress = clamp((y + g.viewport * .8 - g.introTop) / (g.viewport * .65));
-        words.forEach((word, i) => {
-          const wordProgress = clamp(progress * (words.length + 2) - i);
-          word.style.opacity = .3 + wordProgress * .7;
-        });
       }
       if (y + g.viewport >= g.pauseTop && y <= g.pauseTop + g.pauseHeight) {
         const progress = clamp((y + g.viewport - g.pauseTop) / (g.viewport + g.pauseHeight));
@@ -244,7 +225,7 @@
   });
   if ('ResizeObserver' in window) {
     const resizeObserver = new ResizeObserver(() => requestPaint(true));
-    [hero, intro, stage, pause].forEach(element => resizeObserver.observe(element));
+    [hero, stage, pause].forEach(element => resizeObserver.observe(element));
   }
   if (document.fonts) document.fonts.ready.then(() => {
     requestPaint(true);

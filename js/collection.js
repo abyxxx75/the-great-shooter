@@ -1,5 +1,6 @@
-import { createGalleryControls } from './collection-controls.js?v=elements-2';
-import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
+import { createGalleryControls } from './collection-controls.js?v=squeeze-2';
+import { createGalleryEffects } from './gallery-effects.js?v=film-switch-1';
+import { createPhotoFold } from './photo-fold.js?v=film-switch-1';
 
 /* Native vertical scrolling moves a bounded horizontal strip; no wheel interception. */
 (() => {
@@ -22,15 +23,23 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
   const fill = run.querySelector('.film-strip__fill');
   const perforations = [...run.querySelectorAll('.film-strip__holes')];
   const hint = run.querySelector('#galleryHint');
-  const marquee = page.querySelector('.collection-marquee');
-  const marqueeTrack = marquee.querySelector('.collection-marquee__track');
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   let geometry;
   let request = 0;
   let needsMeasure = true;
   let pinned = false;
+  function updateHint() {
+    if (viewport.classList.contains('can-squeeze')) {
+      hint.textContent = 'Press a photograph and pull sideways to squeeze it. Release to let it settle. Use the slider or arrows to browse, or turn off Squeeze to drag through the gallery.';
+    } else {
+      hint.textContent = pinned
+        ? 'Scroll down or drag the photographs to browse. Use the film slider or arrow buttons to choose a position. Arrow keys also move through the photographs.'
+        : 'Swipe or drag horizontally to browse, or use the film slider and arrow buttons. Arrow keys move through the photographs.';
+    }
+  }
+  const startPhotoPress = createPhotoFold({ viewport, stage, reduced, onModeChange: updateHint });
   const controls = createGalleryControls({
-    stage, viewport, slider, fill, reduced, seek, move,
+    stage, viewport, slider, fill, reduced, seek, move, startPhotoPress,
     material: page.dataset.controlMaterial || 'lava',
     getState: () => ({ pinned, x: pinned ? clamp(scrollY - geometry.start, 0, geometry.travel) : viewport.scrollLeft }),
   });
@@ -40,11 +49,8 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
   });
 
   function measure() {
-    const y = window.scrollY;
+    const previous = geometry;
     const previousMode = pinned;
-    const previousProgress = geometry?.travel
-      ? (pinned ? clamp(y - geometry.start, 0, geometry.travel) : viewport.scrollLeft) / geometry.travel : 0;
-    const wasInGallery = geometry && y >= geometry.start - 1 && y <= geometry.start + geometry.runHeight;
     pinned = !reduced.matches;
     page.classList.toggle('collection-motion', pinned);
     run.classList.toggle('is-pinned', pinned);
@@ -65,22 +71,31 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
       heroHeight: hero.offsetHeight,
       narrow: width < 768,
       cards: frames.map(frame => ({ left: frame.offsetLeft, width: frame.offsetWidth })),
-      marqueeStart: marquee.getBoundingClientRect().top + window.scrollY,
-      marqueeHeight: marquee.offsetHeight,
       viewportHeight: window.innerHeight,
     };
     controls.measure();
-    if (previousMode !== pinned && wasInGallery) {
-      const destination = clamp(previousProgress) * travel;
+    // Rotation can change the page scroll offset before the resize event. Use
+    // the last painted frame and offset within it, measured on the old strip.
+    if (previous?.inGallery && (previousMode !== pinned || previous.width !== width || previous.travel !== travel ||
+        previous.start !== geometry.start)) {
+      const leading = previous.x + previous.inset;
+      const index = Math.max(0, previous.cards.findLastIndex(card => card.left <= leading));
+      const oldFrame = previous.cards[index];
+      const newFrame = geometry.cards[index];
+      const oldEnd = previous.cards[index + 1]?.left ?? oldFrame.left + oldFrame.width;
+      const newEnd = geometry.cards[index + 1]?.left ?? newFrame.left + newFrame.width;
+      const fraction = clamp((leading - oldFrame.left) / (oldEnd - oldFrame.left));
+      const destination = previous.travel > 0 && previous.x >= previous.travel - 1 ? travel :
+        clamp(newFrame.left - geometry.inset + fraction * (newEnd - newFrame.left), 0, travel);
       if (!pinned) viewport.scrollLeft = destination;
-      window.scrollTo({ top: geometry.start + (pinned ? destination : 0), behavior: 'instant' });
+      if (pinned || previousMode !== pinned) {
+        window.scrollTo({ top: geometry.start + (pinned ? destination : 0), behavior: 'instant' });
+      }
     }
-    hint.textContent = pinned
-      ? 'Scroll down or drag the photographs to browse. Use the film slider or edge arrows to choose a position. Arrow keys also move through the photographs.'
-      : 'Swipe or drag horizontally to browse, or use the film slider and edge arrows. Arrow keys move through the photographs.';
+    updateHint();
     slider.disabled = travel === 0;
     if (!pinned) {
-      [cover, coverImage, title, cue, marqueeTrack, ...images].forEach(element => {
+      [cover, coverImage, title, cue, ...images].forEach(element => {
         element.style.removeProperty('transform');
         element.style.removeProperty('opacity');
       });
@@ -91,6 +106,8 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
     const y = window.scrollY;
     const g = geometry;
     const x = pinned ? clamp(y - g.start, 0, g.travel) : viewport.scrollLeft;
+    g.x = x;
+    g.inGallery = y >= g.start - 1 && y <= g.start + (pinned ? g.travel : g.runHeight) + 1;
     if (pinned) {
       const p = clamp((y - g.heroStart) / g.heroTravel);
       const sx = (g.narrow ? .72 : .34) + (g.narrow ? .28 : .66) * p;
@@ -103,15 +120,14 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
       title.style.opacity = 1 - clamp(p * 2);
       cue.style.opacity = 1 - clamp(p * 3);
       track.style.transform = `translate3d(${-x}px,0,0)`;
-      const marqueeProgress = clamp((y + g.viewportHeight - g.marqueeStart) / (g.viewportHeight + g.marqueeHeight));
-      marqueeTrack.style.transform = `translate3d(${-marqueeProgress * g.width * .2}px,0,0)`;
     }
     let first = frames.length - 1;
     let last = 0;
     const nearby = y + g.viewportHeight * 2 >= g.start && y < g.start + g.runHeight;
     g.cards.forEach((card, index) => {
       const left = card.left - x;
-      if (left + card.width > 0 && left < g.width) {
+      const visibleWidth = Math.min(left + card.width, g.width) - Math.max(left, 0);
+      if (visibleWidth >= (card.width - g.inset * 2) / 2) {
         first = Math.min(first, index);
         last = Math.max(last, index);
       }
@@ -123,7 +139,11 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
     const progress = g.travel ? clamp(x / g.travel) : 0;
     const value = String(Math.round(progress * 1000));
     if (slider.value !== value) slider.value = value;
-    slider.setAttribute('aria-valuetext', `Photographs ${first + 1} to ${last + 1} of ${frames.length}`);
+    const visible = first === last ? String(first + 1) : `${first + 1}–${last + 1}`;
+    const label = `Photographs ${visible} of ${frames.length}`;
+    if (slider.getAttribute('aria-valuetext') !== label) {
+      slider.setAttribute('aria-valuetext', label);
+    }
     controls.paint({ x, progress, travel: g.travel });
     // Only the sprocket pattern moves: the slider remains a fixed, usable target.
     perforations.forEach(strip => {
@@ -159,10 +179,7 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
     const target = direction > 0
       ? anchors.find(anchor => anchor > x + 1) ?? geometry.travel
       : anchors.findLast(anchor => anchor < x - 1) ?? 0;
-    // Pan across a panorama before advancing beyond it.
-    const destination = edge === 'start' ? 0 : edge === 'end' ? geometry.travel
-      : direction > 0 ? Math.min(target, x + geometry.width * .85)
-      : Math.max(target, x - geometry.width * .85);
+    const destination = edge === 'start' ? 0 : edge === 'end' ? geometry.travel : target;
     seek(clamp(destination, 0, geometry.travel), smooth);
   }
   slider.addEventListener('input', () => {
@@ -182,16 +199,6 @@ import { createGalleryEffects } from './gallery-effects.js?v=element-switch-1';
   document.fonts?.ready.then(() => schedule(true));
   document.addEventListener('tgs:intro-ready', () => schedule(true));
 
-  const intro = page.querySelector('.collection-intro');
-  if ('IntersectionObserver' in window) {
-    if (intro.getBoundingClientRect().top >= innerHeight) intro.classList.add('is-awaiting-reveal');
-    const reveal = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      intro.classList.remove('is-awaiting-reveal');
-      reveal.disconnect();
-    }, { threshold: .15 });
-    reveal.observe(intro);
-  }
   // Measure immediately so restored scroll positions use the full gallery height.
   measure();
   needsMeasure = false;

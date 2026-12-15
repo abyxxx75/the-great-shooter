@@ -14,11 +14,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&display=swap">
 <link rel="stylesheet" href="css/film-ui.css?v=film-slider-4">
-<link rel="stylesheet" href="css/collection.css?v=element-switch-1">
+<link rel="stylesheet" href="css/collection.css?v=film-switch-1">
 <link rel="stylesheet" href="css/control-materials.css?v=elements-2">
-<link rel="stylesheet" href="css/gallery-effects.css?v=element-switch-2">
+<link rel="stylesheet" href="css/gallery-effects.css?v=film-switch-1">
 <script src="js/film-nav.js" defer></script>
-<script type="module" src="js/collection.js?v=element-switch-1"></script>
+<script type="module" src="js/collection.js?v=film-switch-1"></script>
 <meta name="referrer" content="no-referrer">
 </head>
 <body class="theme-water collection-page" data-control-material="water">
@@ -33,10 +33,10 @@
   <a href="index.html" class="wordmark" data-cursor="" aria-label="The Great Shooter — home"><svg class="wordmark__logo" role="img" aria-hidden="true"><use href="#tgs-icon"></use></svg></a>
 
   <nav class="nav-primary">
-    <a href="index.html#daybreak" data-cursor="">Daybreak</a>
-    <a href="index.html#noon" data-cursor="">Noon</a>
-    <a href="index.html#night" data-cursor="">Night</a>
-    <a href="index.html#waterfront" data-cursor="">Water Front</a>
+    <a href="daybreak.html" data-cursor="">Daybreak</a>
+    <a href="noon.html" data-cursor="">Noon</a>
+    <a href="night.html" data-cursor="">Night</a>
+    <a href="waterfront.html" data-cursor="">Water Front</a>
     <a href="index.html#about" data-cursor="">About</a>
   </nav>
 
@@ -47,10 +47,10 @@
 
 <div class="menu-overlay" id="menuOverlay">
   <nav class="menu-overlay__nav">
-    <a href="index.html#daybreak" data-index="01">Daybreak</a>
-    <a href="index.html#noon" data-index="02">Noon</a>
-    <a href="index.html#night" data-index="03">Night</a>
-    <a href="index.html#waterfront" data-index="04">Water Front</a>
+    <a href="daybreak.html" data-index="01">Daybreak</a>
+    <a href="noon.html" data-index="02">Noon</a>
+    <a href="night.html" data-index="03">Night</a>
+    <a href="waterfront.html" data-index="04">Water Front</a>
     <a href="index.html#about" data-index="05">About</a>
   </nav>
 </div>
@@ -62,21 +62,22 @@
         <p class="collection-label">Collection 04 / 04 · 24 photographs</p>
       </div>
       <div class="project-hero__media"><img src="assets/photos/waterfront-01.jpg" width="1600" height="2133" alt="Two rowers crossing still water" fetchpriority="high"></div>
-      <a class="collection-hero__cue collection-label" href="#photographs">(Scroll) ↓</a>
+      <a class="collection-hero__cue collection-label" href="#photographs">View photographs ↓</a>
       <a class="collection-hero__brand" href="index.html" aria-label="The Great Shooter — home">
         <svg aria-hidden="true"><use href="#tgs-icon"></use></svg>
       </a>
     </section>
   </div>
 
-  <section class="collection-intro" id="photographs" aria-labelledby="storyTitle">
+  <section class="collection-intro" aria-labelledby="storyTitle">
     <p class="collection-label">About the series</p>
     <h2 id="storyTitle">A surface that holds the whole sky.</h2>
     <p class="collection-intro__description">The same stretch of river, returned to across every hour and every weather. Boats that cross without hurrying, hills that go soft in the haze, and a surface flat enough to hold the whole sky upside down. If the other series are about light, this one is about what light does when it lands on water.</p>
   </section>
 
-  <section class="collection-run" aria-label="Water Front photographs">
+  <section class="collection-run" id="photographs" aria-label="Water Front photographs">
     <div class="collection-gallery">
+      <div class="film-heading"><h2>Water Front</h2></div>
       <p id="galleryHint" class="collection-gallery__hint collection-sr-only">Swipe horizontally to browse the photographs.</p>
       <div class="film-strip film-strip--control">
         <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
@@ -92,86 +93,84 @@
             <div class="collection-frame__viewport"><img src="assets/photos/waterfront-01.jpg" width="1600" height="2133" alt="Two rowers crossing still water" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-02.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-02.jpg" width="1600" height="2133" alt="Dark clouds over golden water framed by shoreline trees" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-03.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-03.jpg" width="1600" height="2133" alt="Low sunlight breaks through clouds and glints on the water" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-04.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-04.jpg" width="1600" height="2133" alt="A narrow boat crosses the reflection of the sun" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-06.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-06.jpg" width="1600" height="2133" alt="A silver band of light stretches across a still lake" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-07.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-07.jpg" width="1600" height="2133" alt="A distant craft on open water beneath a bright sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-08.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-08.jpg" width="1600" height="2133" alt="A dark hill and a thin shoreline beneath a veiled sun" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-09.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-09.jpg" width="1600" height="2133" alt="Broken clouds reflected on the lake below distant hills" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-10.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-10.jpg" width="1600" height="2133" alt="Small ripples catch a band of silver light" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-11.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-11.jpg" width="1600" height="2133" alt="Blue sky opens above water that reflects the clouds" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-12.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-12.jpg" width="1600" height="2133" alt="A rounded hill recedes into haze beyond the lake" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-13.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-13.jpg" width="1600" height="2133" alt="Soft grey clouds gather over a low chain of hills" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-14.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-14.jpg" width="1600" height="2133" alt="The sun and its reflection line up across a dark ridge" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-15.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-15.jpg" width="1600" height="2133" alt="A sunlit rock shelf leads toward the lake" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-16.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-16.jpg" width="1600" height="2133" alt="Golden sunlight reflects beside a dark shoreline" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-17.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-17.jpg" width="1600" height="2133" alt="A narrow boat floats beneath the silhouette of a distant hill" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-18.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-18.jpg" width="1600" height="2133" alt="Light breaks through grey clouds above a grassy shore" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1284 / 2278">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-20.jpg" width="1284" height="2278" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-20.jpg" width="1284" height="2278" alt="Riverside greenery reflected in still blue water" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-23.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-23.jpg" width="1600" height="2133" alt="A bright opening in clouds glows above distant hills" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-24.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-24.jpg" width="1600" height="2133" alt="Dense shrubs overlook water beneath a cloud-filled sky" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-25.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-25.jpg" width="1600" height="2133" alt="A slim boat on pale water beyond foreground branches" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-26.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-26.jpg" width="1600" height="2133" alt="A figure in a narrow boat beneath heavy grey clouds" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-28.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-28.jpg" width="1600" height="2133" alt="Two low ridges meet across the calm blue-grey water" loading="lazy" decoding="async"></div>
           </figure>
           <figure class="collection-frame" style="--frame-ratio: 1600 / 2133">
-            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-29.jpg" width="1600" height="2133" alt="Water Front — the river at rest" loading="lazy" decoding="async"></div>
+            <div class="collection-frame__viewport"><img src="assets/photos/waterfront-29.jpg" width="1600" height="2133" alt="An overcast sky meets the lake beyond a dark headland" loading="lazy" decoding="async"></div>
           </figure>
         </div>
       </div>
-      <div class="film-strip film-strip--bottom" aria-hidden="true">
-        <div class="film-strip__perforations"><span class="film-strip__holes"></span></div>
+      <div class="film-strip film-strip--bottom">
+        <div class="film-steps"></div>
+        <div class="film-strip__perforations" aria-hidden="true"><span class="film-strip__holes"></span></div>
       </div>
     </div>
   </section>
 
-  <div class="collection-marquee" id="collectionEnd" aria-hidden="true">
-    <div class="collection-marquee__track"><span>Water Front</span><span>Water Front</span><span>Water Front</span></div>
-  </div>
-  <a href="daybreak.html" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
+  <a href="daybreak.html" id="collectionEnd" class="collection-next" data-cursor="view" aria-labelledby="nextPrompt nextTitle">
     <span id="nextPrompt" class="collection-label">Next collection · 01 / 04</span>
     <div class="collection-next__media"><img src="assets/photos/daybreak-11.jpg" width="1600" height="2133" alt="" loading="lazy" decoding="async"></div>
     <h2 id="nextTitle">Daybreak <span aria-hidden="true">↗</span></h2>
@@ -188,10 +187,10 @@
 
   <div class="footer__grid">
     <nav class="footer__nav">
-      <a href="index.html#daybreak">Daybreak</a>
-      <a href="index.html#noon">Noon</a>
-      <a href="index.html#night">Night</a>
-      <a href="index.html#waterfront">Water Front</a>
+      <a href="daybreak.html">Daybreak</a>
+      <a href="noon.html">Noon</a>
+      <a href="night.html">Night</a>
+      <a href="waterfront.html">Water Front</a>
       <a href="index.html#about">About</a>
     </nav>
   </div>

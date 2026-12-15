@@ -60,7 +60,6 @@
   height: auto;
   aspect-ratio: 213.1 / 96;
 }
-.home-hero__edition { position: absolute; top: 2.5rem; right: var(--home-pad); text-align: right; }
 .home-hero__title {
   position: relative;
   z-index: 1;
@@ -82,7 +81,7 @@
 }
 .home-hero__base {
   position: absolute;
-  inset: auto var(--home-pad) 2rem;
+  inset: auto var(--home-pad) 2rem max(56px, var(--home-pad));
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
@@ -91,29 +90,6 @@
 .home-hero__base p { max-width: 19em; font-size: .8rem; color: var(--white-soft); }
 .home-hero__base .home-link { min-width: 160px; }
 
-.home-intro {
-  padding: var(--home-space) var(--home-pad);
-  display: grid;
-  grid-template-columns: 1fr 4fr;
-  gap: 3rem;
-}
-.home-intro > .home-label { padding-top: .8rem; color: var(--ink-soft); }
-.home-intro__title {
-  max-width: 14ch;
-  font: 400 clamp(2.8rem, 6.5vw, 7rem)/1.08 var(--font-display);
-  letter-spacing: -.025em;
-}
-.home-intro__word { display: inline-block; }
-.home-intro__copy {
-  max-width: 33em;
-  margin: 3rem 0 0 auto;
-  font-size: clamp(.95rem, 1.15vw, 1.12rem);
-  line-height: 1.85;
-  color: var(--ink-soft);
-}
-.home-intro__index { margin-top: 3rem; display: flex; justify-content: space-between; gap: 1rem; }
-
-/* All four chapters are ordinary vertical sections unless horizontal mode is available. */
 .chapter-run { position: relative; }
 .chapter-stage__bar {
   display: flex;
@@ -224,22 +200,8 @@
 .has-horizontal .chapter.is-in-view .chapter__title,
 .has-horizontal .chapter.is-in-view .chapter__cover img { will-change: transform; }
 
-.home-pause { position: relative; height: 80svh; min-height: 420px; overflow: hidden; color: var(--white); }
+.home-pause { margin: 0; position: relative; height: 80svh; min-height: 420px; overflow: hidden; color: var(--white); }
 .home-pause__image { position: absolute; inset: -6% 0; width: 100%; height: 112%; object-fit: cover; }
-.home-pause::after { content: ''; position: absolute; inset: 0; background: var(--home-scrim); }
-.home-pause__text {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 2rem var(--home-pad);
-}
-.home-pause h2 { font: 400 clamp(2.8rem, 6vw, 6.5rem)/1.15 var(--font-display); margin-top: 1.5rem; }
-.home-pause h2 span { display: block; }
 .home-about { padding: var(--home-space) var(--home-pad); }
 .home-about__heading { font: 400 clamp(3.5rem, 8vw, 8rem)/1 var(--font-display); margin: 1rem 0 4rem; }
 .home-about__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10vw; align-items: center; }
@@ -265,16 +227,11 @@
 @media (max-width: 767px) {
   .home .home-hero { min-height: 500px; }
   .home-hero__brand { top: 1.5rem; }
-  .home .home-hero__edition { top: 2rem; max-width: 12em; font-size: .55rem; }
   .home-hero__title { font-size: clamp(4rem, 17vw, 7.5rem); }
   .home-hero__line:last-child { margin-left: 5vw; }
   .home-hero__base { bottom: 1.5rem; gap: 1rem; }
   .home-hero__base p { max-width: 12em; font-size: .7rem; }
   .home-hero__base .home-link { min-width: 120px; font-size: .7rem; gap: 1rem; }
-  .home-intro { grid-template-columns: 1fr; gap: 2rem; }
-  .home-intro__title { font-size: clamp(2.8rem, 10vw, 4.8rem); }
-  .home-intro__copy { margin-top: 2rem; }
-  .home-intro__index { flex-wrap: wrap; }
   .chapter { padding-block: 3rem 4rem; gap: 2rem 1.5rem; grid-template-columns: 1fr 1.4fr; }
   .chapter__title { font-size: clamp(3.5rem, 13vw, 6rem); }
   .chapter__cover { grid-row: 2; max-height: none; }

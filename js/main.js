@@ -87,17 +87,12 @@
     else startCarousel();
   }
 
-  /* ---------- header state + scroll progress ---------- */
+  /* ---------- header state ---------- */
   const header = document.getElementById('siteHeader');
-  const progress = document.getElementById('progress');
 
   function onScrollUI() {
     const y = window.scrollY;
     if (header) header.classList.toggle('is-scrolled', y > 16);
-    if (progress) {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      progress.style.width = (max > 0 ? (y / max) * 100 : 0) + '%';
-    }
   }
 
   /* ---------- hero parallax ---------- */

@@ -1,255 +1,88 @@
-/* Homepage only. The vertical document is the baseline; JS enhances the chapters. */
-.home {
-  --home-pad: clamp(1.5rem, 6vw, 7rem);
-  --home-space: clamp(5rem, 12vw, 11rem);
-  --home-scrim: rgba(8, 12, 13, .42);
-}
-.home :focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
-.home .home-label {
-  font: 400 .65rem/1.5 var(--font-mono);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.home .home-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  min-height: 44px;
-  padding: .5rem 0;
-  border-bottom: 1px solid currentColor;
-  font-size: .8rem;
-}
-.home-link span:last-child { transition: transform var(--duration-normal) var(--ease); }
-.home-skip {
-  position: fixed;
-  top: 12px;
-  left: 56px;
-  z-index: var(--z-film);
-  padding: 12px 18px;
-  background: var(--paper);
-  color: var(--ink);
-  transform: translateY(-200%);
-}
-.home-skip:focus { transform: none; }
+/* Homepage only. */
+.home-skip { position: fixed; top: 12px; left: 16px; z-index: 13; translate: 0 -80px; }
+.home-skip:focus { translate: none; }
 
-/* A single opening photograph; all subsequent travel follows the visitor's scroll. */
-.home .home-hero {
-  min-height: 560px;
-  height: 100svh;
-  isolation: isolate;
-}
-.home-hero .hero__media { inset: -5% 0; }
-.home-hero .hero__media img,
-.home-hero .hero__media img.is-active {
-  opacity: 1;
-  transform: none;
-  transition: none;
-  object-position: 50% 62%;
-}
-.home-hero__shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, var(--home-scrim), transparent 36%, var(--home-scrim));
-}
-.home-hero__brand {
-  position: absolute;
-  top: 2rem;
-  left: var(--home-pad);
-  width: clamp(110px, 11vw, 170px);
-  height: auto;
-  aspect-ratio: 213.1 / 96;
-}
-.home-hero__title {
-  position: relative;
-  z-index: 1;
-  margin: 6svh 0 0;
-  padding: 0 var(--home-pad);
-  font: 400 clamp(5rem, 14vw, 15rem)/.86 var(--font-display);
-  letter-spacing: -.045em;
-}
-.home-hero__line { display: block; overflow: hidden; padding: .07em .04em .13em 0; }
-.home-hero__line:last-child { margin-left: 12vw; }
-.home-hero__line > span {
-  display: block;
-  transition: transform var(--duration-xslow) var(--ease-soft),
-    opacity var(--duration-xslow) var(--ease-soft);
-}
-.home-motion .home-hero:not(.is-ready) .home-hero__line > span {
-  opacity: 0;
-  transform: translateY(105%);
-}
-.home-hero__base {
-  position: absolute;
-  inset: auto var(--home-pad) 2rem max(56px, var(--home-pad));
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 2rem;
-}
-.home-hero__base p { max-width: 19em; font-size: .8rem; color: var(--white-soft); }
-.home-hero__base .home-link { min-width: 160px; }
+/* The opening: grains on the darkest brown, thinning into the page's own grains below (js/home-opening.js). */
+.stage { display: block; isolation: isolate; user-select: none; -webkit-user-select: none; background: linear-gradient(var(--gd-color-ground-deep) 56%, transparent); }
+.stage :is(canvas, .stage__photograph) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage__photograph { -webkit-mask-image: linear-gradient(#000 56%, transparent); mask-image: linear-gradient(#000 56%, transparent); }
+.stage__photograph { object-fit: cover; object-position: 50% 64%; opacity: .72; }
+.stage__caption { position: absolute; z-index: 2; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); translate: -50% 0; }
+.stage__name { font-size: clamp(56px, 10vw, 152px); white-space: nowrap; text-shadow: 0 4px 48px rgba(14, 5, 0, .4); }
+.stage__stops { position: absolute; z-index: 2; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; gap: 4px; }
+.stage__stops :is(a, button) { display: inline-flex; align-items: center; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; font: 600 14px/20px var(--font-sans); color: var(--ink); opacity: .64; white-space: nowrap; transition: opacity var(--gd-duration-base) var(--gd-ease-s); }
+.stage__stops :is(a, button):is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
+.stage__stops [aria-current] { color: var(--accent); }
+@media (max-width: 767px) { .stage__name { font-size: clamp(56px, 17vw, 88px); } }
 
-.chapter-run { position: relative; }
-.chapter-stage__bar {
-  display: flex;
-  justify-content: space-between;
-  gap: 2rem;
-  padding: 1.5rem var(--home-pad);
-  color: var(--ink);
-  background: var(--paper);
-}
-.chapter-stage__skip { display: inline-flex; align-items: center; min-height: 44px; }
-.chapter-stage__bar > span { align-self: center; }
-.chapter-stage__controls { display: none; }
-.chapter {
-  position: relative;
-  display: grid;
-  grid-template-columns: .8fr 1.2fr;
-  align-items: start;
-  gap: 2rem 5vw;
-  padding: 5rem var(--home-pad);
-  background: var(--paper);
-  color: var(--ink);
-  overflow: clip;
-  isolation: isolate;
-}
-.chapter__heading { grid-column: 1 / -1; z-index: 2; }
-.chapter__title {
-  font: 400 clamp(4rem, 10vw, 10rem)/1 var(--font-display);
-  letter-spacing: -.04em;
-  margin-top: .5rem;
-}
-.chapter__title a { display: inline-block; }
-.chapter__cover {
-  display: block;
-  grid-column: 2;
-  grid-row: 2 / span 2;
-  position: relative;
-  overflow: hidden;
-  background: var(--paper-dim);
-  aspect-ratio: 3 / 4;
-  max-height: 80svh;
-}
-.chapter__cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 65%;
-}
-.chapter__detail { margin: 1rem 0 0; width: 55%; }
-.chapter__detail img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
-.chapter__detail figcaption { margin-top: .65rem; color: var(--ink-soft); }
-.chapter__copy { grid-column: 1; align-self: end; max-width: 20em; }
-.chapter__copy p { font-size: .88rem; line-height: 1.7; color: var(--ink-soft); }
-.chapter__copy .home-link { margin-top: 1rem; width: 100%; }
+/* The collections: one strip of film each (js/home-strips.js). */
+.previews { display: grid; gap: 16px; padding-block: 96px; overflow: hidden; }
+.strip { --tall: clamp(128px, 24svh, 240px); display: block; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.strip:focus-visible { outline-offset: -4px; }
+.strip__roll { --holes: 14px; display: flex; gap: 8px; width: max-content; padding-right: 8px; box-sizing: content-box; height: var(--tall); will-change: transform; }
+/* Plain values and a ready picture of twenty-five holes: with variables or the vector hole, a moving strip is
+   painted again on every frame, at half the speed. */
+.strip__roll.film { background: url("../assets/film/holes.png") 0 0 / 490px 14px repeat-x, url("../assets/film/holes.png") 0 100% / 490px 14px repeat-x; background-color: var(--gd-color-ground-deep); }
+.strip__name { flex: none; margin-right: var(--fill, 0); display: grid; place-items: center; padding-inline: .32em; font-size: calc(var(--tall) * .48); white-space: nowrap; }
+.strip__frame { position: relative; flex: none; height: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 12px; isolation: isolate; }
+.strip__frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 64%; }
+.has-negatives img:not(.strip__negative) { opacity: 0; transition: opacity .48s var(--gd-ease-s); }
+.has-negatives .strip:is(:hover, :focus-visible, .is-clear) img:not(.strip__negative) { opacity: 1; }
+/* A phone shows fewer photographs between the names, so a name is always in view. */
+@media (max-width: 767px) { .strip__frame:is(:nth-child(6n+4), :nth-child(6n+5), :nth-child(6n)) { display: none; } .strip { --tall: 144px; } }
 
-.chapter-run.has-horizontal .chapter-stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: clip;
-}
-.has-horizontal .chapter-track { display: flex; width: max-content; height: 100%; }
-.has-horizontal .chapter {
-  display: block;
-  flex: 0 0 var(--chapter-width);
-  width: var(--chapter-width);
-  height: 100%;
-  padding: 0;
-}
-.has-horizontal .chapter-stage__bar {
-  position: absolute;
-  inset: 1rem var(--home-pad) auto;
-  z-index: 4;
-  padding: 0;
-  background: none;
-  pointer-events: none;
-}
-.has-horizontal .chapter-stage__skip { pointer-events: auto; }
-.has-horizontal .chapter-stage[data-theme="night"] .chapter-stage__bar,
-.has-horizontal .chapter-stage[data-theme="night"] .chapter-stage__controls { color: var(--white); }
-.has-horizontal .chapter__heading { position: absolute; top: 11%; left: var(--home-pad); }
-.has-horizontal .chapter__title { font-size: clamp(4rem, min(11vw, 16svh), 11rem); white-space: nowrap; }
-.has-horizontal .chapter__cover {
-  position: absolute;
-  right: 10%;
-  top: 31%;
-  width: 45svh;
-  max-width: 43%;
-  height: 60%;
-  max-height: none;
-}
-.has-horizontal .chapter__cover img { height: calc(100% + 48px); margin-top: -24px; }
-.has-horizontal .chapter__detail { position: absolute; left: 11%; top: 40%; width: 12%; margin: 0; }
-.has-horizontal .chapter__detail img { max-height: 25svh; }
-.has-horizontal .chapter__copy { position: absolute; left: var(--home-pad); bottom: 11%; width: 27%; }
-.has-horizontal .chapter-stage__controls {
-  position: absolute;
-  inset: auto var(--home-pad) .7rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  z-index: 4;
-  color: var(--ink);
-}
-.chapter-stage__counter { min-width: 3.5em; }
-.chapter-stage__meter { height: 1px; flex: 1; background: currentColor; opacity: .4; transform-origin: left; }
-.chapter-stage__controls button { min-width: 44px; min-height: 44px; font-size: 1.4rem; }
-.chapter-stage__controls button[aria-disabled="true"] { opacity: .35; }
-.has-horizontal .chapter.is-in-view .chapter__title,
-.has-horizontal .chapter.is-in-view .chapter__cover img { will-change: transform; }
+/* The walk: the screen holds still while the scroll moves the walker (js/home-walk.js). */
+.walk { position: relative; height: 720svh; }
+.walk__screen { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.walk__grains { display: block; width: 100%; height: 100%; }
 
-.home-pause { margin: 0; position: relative; height: 80svh; min-height: 420px; overflow: hidden; color: var(--white); }
-.home-pause__image { position: absolute; inset: -6% 0; width: 100%; height: 112%; object-fit: cover; }
-.home-about { padding: var(--home-space) var(--home-pad); }
-.home-about__heading { font: 400 clamp(3.5rem, 8vw, 8rem)/1 var(--font-display); margin: 1rem 0 4rem; }
-.home-about__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10vw; align-items: center; }
-.home-about__film { margin: 0; }
-.home-about__film video { width: 100%; aspect-ratio: 9 / 16; max-height: 75svh; background: var(--paper-dim); object-fit: cover; }
-.home-about__film figcaption { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1rem; color: var(--ink-soft); }
-.home-about__bio { font: 400 clamp(1.4rem, 2.2vw, 2.4rem)/1.5 var(--font-display); }
-.home-about__content .about__facts { margin-top: 3rem; }
-.home-about__content .home-link { margin-top: 2rem; }
-.home .site-footer { padding-inline: var(--home-pad); }
-.home .footer__nav a { display: inline-flex; align-items: center; min-height: 44px; }
-
-.home-motion [data-home-reveal] {
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity var(--duration-xslow) var(--ease-soft),
-    transform var(--duration-xslow) var(--ease-soft);
-}
-.home-motion [data-home-reveal].is-visible { opacity: 1; transform: none; }
-@media (hover: hover) and (pointer: fine) {
-  .home-link:hover span:last-child { transform: translateX(4px); }
-}
+/* His introduction. In the walk it stands in the sky he leaves free, and js/walk-words.js fills it with grains:
+   the text itself stays in the page, unseen, to be read aloud. */
+.home-about__words { margin: 0 0 40px; font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; text-indent: -.42em; color: var(--ink); }
+/* In the walk each line has the sky to itself. They change sides as he goes: left, right, left, right. */
+.walk__screen .home-about__words { position: absolute; inset: 0; margin: 0; text-indent: 0; font-size: clamp(36px, min(5.6vw, 11svh), 136px); line-height: 1.04; letter-spacing: -.04em; opacity: 1; transform: none; transition: none; pointer-events: none; color: transparent; }
+.walk__screen .home-about__words span { position: absolute; left: 48%; top: 34%; width: 8.8em; translate: 0 -50%; text-wrap: balance; }
+.walk__screen .home-about__words span:nth-child(odd) { left: 7%; }
+.walk__screen .home-about__words span:nth-child(3) { width: 11em; }
+.walk__screen .home-about__words span:first-child { top: 42%; text-indent: -.42em; }
 @media (max-width: 767px) {
-  .home .home-hero { min-height: 500px; }
-  .home-hero__brand { top: 1.5rem; }
-  .home-hero__title { font-size: clamp(4rem, 17vw, 7.5rem); }
-  .home-hero__line:last-child { margin-left: 5vw; }
-  .home-hero__base { bottom: 1.5rem; gap: 1rem; }
-  .home-hero__base p { max-width: 12em; font-size: .7rem; }
-  .home-hero__base .home-link { min-width: 120px; font-size: .7rem; gap: 1rem; }
-  .chapter { padding-block: 3rem 4rem; gap: 2rem 1.5rem; grid-template-columns: 1fr 1.4fr; }
-  .chapter__title { font-size: clamp(3.5rem, 13vw, 6rem); }
-  .chapter__cover { grid-row: 2; max-height: none; }
-  .chapter__detail { width: 100%; align-self: center; }
-  .chapter__copy { grid-column: 1 / -1; max-width: none; }
-  .chapter__copy .home-link { max-width: 22em; }
-  .chapter-stage__bar { gap: 1rem; }
-  .home-about__grid { grid-template-columns: 1fr; gap: 3rem; }
-  .home-about__heading { margin-bottom: 2.5rem; }
-  .home-about__film { width: 85%; }
-  .home-about__content .about__fact { font-size: .75rem; gap: 1rem; }
+  .walk__screen .home-about__words { font-size: clamp(28px, min(10.6vw, 6.4svh), 72px); }
+  .walk__screen .home-about__words span, .walk__screen .home-about__words span:nth-child(odd) { left: 36px; right: 20px; top: 96px; width: auto; translate: none; }
+  .walk__screen .home-about__words span:nth-child(even) { text-align: right; }
 }
+
+/* The photograph wears the orange of the page: its colours go, its light turns orange and its black turns the brown
+   of the ground. js/home-walk.js reads the same two colours for the grains. */
+.walk__screen, .home-about__photo { --photo-orange: #ff9a4a; --photo-ground: #2c1000; }
+
+/* The plain photograph, where the walk cannot be drawn or movement is not wanted. */
+.home-about { max-width: 560px; margin-inline: auto; padding: var(--section-pad) var(--pad); }
+.home-about__frame { margin: 0; padding: 6px; border-radius: 24px; }
+.home-about__photo { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--gd-radius-20); }
+.home-about__photo::before, .home-about__photo::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.home-about__photo::before { background: var(--photo-orange); mix-blend-mode: multiply; }
+.home-about__photo::after { background: var(--photo-ground); mix-blend-mode: screen; }
+.home-about__photo img { display: block; width: 100%; aspect-ratio: 4 / 5; max-height: 60svh; object-fit: cover; object-position: 50% 100%; filter: grayscale(1); }
+
+.home-motion [data-home-reveal] { opacity: 0; transform: translateY(20px); transition: opacity var(--duration-xslow) var(--ease), transform var(--duration-xslow) var(--ease); }
+.home-motion [data-home-reveal].is-visible { opacity: 1; transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
   html:has(.home) { scroll-behavior: auto; }
-  .home-motion [data-home-reveal],
-  .home-motion [data-home-reveal].is-visible,
-  .home-motion .home-hero:not(.is-ready) .home-hero__line > span { transform: none; }
-  .home-motion [data-home-reveal],
-  .home-hero__line > span { transition-duration: var(--duration-short); }
-  .home-link:hover span:last-child { transform: none; }
+  .home-motion [data-home-reveal] { transform: none; }
 }
+
+/* The way into the cinema, after the walk: a projector that throws its light up at his photograph (js/home-cinema.js). */
+.home-cinema { position: relative; z-index: 2; display: grid; place-content: end center; height: 232px; pointer-events: none; }
+.way { position: relative; z-index: 1; display: grid; pointer-events: auto; justify-items: center; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.way:focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 8px; border-radius: 24px; }
+.way__label { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 20px; border-radius: 20px; font: 600 14px/20px var(--font-sans); white-space: nowrap; }
+.way__label.gd-glass { background: color-mix(in srgb, var(--gd-color-ground) 72%, transparent); }
+.way .projector { display: block; width: 132px; margin-bottom: -8px; overflow: visible; filter: drop-shadow(0 12px 20px rgba(8, 3, 0, .8)); transition: scale .48s var(--gd-ease-s); transform-origin: 50% 70%; }
+.way .projector__lens { filter: drop-shadow(0 0 10px rgba(255, 196, 120, .9)) drop-shadow(0 0 28px rgba(237, 128, 0, .8)); transition: filter .48s var(--gd-ease-s); }
+.projector__reel { animation: reel-turn var(--lap, 9s) linear infinite; }
+@keyframes reel-turn { to { rotate: 360deg; } }
+@media (hover: hover) { .way:hover .projector { scale: 1.08; } .way:hover .projector__lens { filter: drop-shadow(0 0 16px rgba(255, 220, 166, 1)) drop-shadow(0 0 56px rgba(255, 160, 60, 1)); } }
+.home-cinema__light { position: absolute; left: 0; right: 0; bottom: 92px; height: min(88svh, 720px); mix-blend-mode: screen; background: conic-gradient(from -50deg at 50% 100%, transparent, rgba(255, 196, 120, .4) 32deg 68deg, transparent 100deg); -webkit-mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .3) 40%, transparent 92%); mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .3) 40%, transparent 92%); }
+@media (max-width: 767px) { .home-cinema__light { background: conic-gradient(from -32deg at 50% 100%, transparent, rgba(255, 196, 120, .4) 22deg 42deg, transparent 64deg); } }
+@media (prefers-reduced-motion: reduce) { .projector__reel { animation: none; } }

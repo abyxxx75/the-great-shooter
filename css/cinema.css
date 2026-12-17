@@ -1,0 +1,64 @@
+/* The cinema: you sit at the back, next to the projector. Velvet, a tall screen, rows of seats, and the desk in front. */
+html, body.cinema { height: 100%; }
+.cinema { margin: 0; overflow: hidden; background: var(--gd-color-ground-deep); color: var(--ink); -webkit-user-select: none; user-select: none; }
+.cinema__bar { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 var(--pad); pointer-events: none; }
+.cinema__bar > * { pointer-events: auto; }
+.cinema__logo svg { display: block; width: 80px; height: 36px; }
+.cinema__tools { display: flex; gap: 8px; }
+.cinema__tools svg { width: 16px; height: 16px; color: var(--accent); }
+.cinema__sound[aria-pressed="false"] svg { color: var(--ink-soft); }
+.cinema__title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+.cinema__empty { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: var(--gd-color-ground-deep); text-align: center; }
+
+.cinema__room { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+/* --above and --below are the room over and under the screen, --tall its height, --light the colour it throws. */
+.house { --pelmet: 64px; --above: 96px; --below: 104px; --glow: color-mix(in srgb, rgb(var(--light, 160 90 40)) 56%, #a85a24); position: relative; overflow: hidden; background: radial-gradient(ellipse 48% 64% at 50% 48%, color-mix(in srgb, var(--glow) 40%, transparent), transparent 76%), #120600; }
+.house__picture { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; }
+.curtain { position: absolute; top: 0; bottom: 0; width: 51%; background: linear-gradient(rgba(14, 5, 0, .72), transparent 34% 60%, rgba(14, 5, 0, .88)), var(--velvet) 0 0 / 100% 100%; transition: transform .9s var(--gd-ease-s), filter .9s var(--gd-ease-s); filter: brightness(1.04); }
+.curtain--left { left: 0; transform-origin: 0 50%; }
+.curtain--right { right: 0; transform-origin: 100% 50%; scale: 1; }
+.is-open .curtain { transform: scaleX(var(--open, .5)); filter: brightness(.78); }
+/* The light of the picture catches the inner edge of the velvet. */
+.curtain::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 48%, rgba(255, 150, 60, .5)); mix-blend-mode: soft-light; }
+.curtain--right::after { transform: scaleX(-1); }
+/* The short curtain on top stays. Its gold cord and fringe hang where it meets the curtain that moves. */
+.pelmet { position: absolute; inset: 0 0 auto; height: var(--pelmet); background: linear-gradient(rgba(14, 5, 0, .84), rgba(14, 5, 0, .4) 64%, rgba(14, 5, 0, .64)), var(--velvet) 0 0 / 60% 100%; filter: drop-shadow(0 8px 12px rgba(8, 3, 0, .8)); }
+.pelmet::before { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: repeating-linear-gradient(90deg, #f2b869 0 1px, #8a4a12 1px 2px, #c9803a 2px 3px, #4a2408 3px 4px); clip-path: inset(0); -webkit-mask-image: linear-gradient(#000 40%, rgba(0, 0, 0, .56)); mask-image: linear-gradient(#000 40%, rgba(0, 0, 0, .56)); }
+.pelmet::after { content: ""; position: absolute; inset: calc(100% - 4px) 0 auto; height: 6px; background: repeating-linear-gradient(115deg, rgba(74, 36, 8, .56) 0 2px, transparent 2px 6px), linear-gradient(#ffe0ae, #d98a3a 48%, #7c430f); }
+.house__screen { position: absolute; left: 50%; top: calc(var(--above) + (100% - var(--above) - var(--below) - var(--tall)) / 2); width: calc(var(--tall) * .8); height: var(--tall); translate: -50% 0; border-radius: 12px; overflow: hidden; background: #070301; box-shadow: 0 0 0 8px #0a0300, 0 0 120px color-mix(in srgb, var(--glow) 48%, transparent); }
+.house__beam { position: absolute; left: 50%; bottom: 40px; width: calc(var(--tall) * .9); height: calc(100% - 100px); translate: -50% 0; background: conic-gradient(from -26deg at 50% 100%, transparent, rgba(255, 220, 166, .36) 18deg 34deg, transparent 52deg); -webkit-mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity .9s var(--gd-ease-s); }
+.is-open .house__beam { opacity: 1; }
+.seats { position: absolute; left: -24px; right: -24px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72'%3E%3Cpath d='M5 72V24C5 10 18 5 48 5s43 5 43 19v48Z' fill='%230b0400' stroke='%23ffb470' stroke-opacity='.3' stroke-width='1.500'/%3E%3C/svg%3E") 50% 0 / var(--seat) auto repeat-x; }
+.seats--far { --seat: 64px; bottom: 0; height: 64px; opacity: .8; }
+.seats--near { --seat: 104px; bottom: -8px; height: 48px; }
+.house .projector { position: absolute; left: 50%; bottom: -14px; width: 132px; translate: -50% 0; filter: drop-shadow(0 8px 16px rgba(8, 3, 0, .8)); pointer-events: none; }
+.projector__reel { animation: reel-turn 6s linear infinite; }
+@keyframes reel-turn { to { rotate: 360deg; } }
+
+.desk { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 32px; min-height: var(--desk); padding: 20px max(var(--pad), (100% - 1120px) / 2) calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(#3a1c0a, #1e0b00 12%, #140700); box-shadow: inset 0 1px 0 rgba(255, 214, 168, .4), 0 -16px 32px rgba(8, 3, 0, .64); }
+.desk__side { display: flex; justify-content: center; gap: 48px; }
+.tins { display: flex; gap: 20px; }
+.tin { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: 600 12px/16px var(--font-sans); cursor: pointer; border-radius: 16px; transition: color var(--gd-duration-base) var(--gd-ease-s); }
+.tin__can { position: relative; width: 80px; height: 80px; border-radius: 50%; corner-shape: round; background: repeating-radial-gradient(circle, transparent 0 5px, rgba(44, 16, 0, .28) 5px 6px), conic-gradient(from 30deg, #f0d3ae, #8d6238, #f0d3ae 25%, #7c5230 42%, #f0d3ae 54%, #8d6238 70%, #f0d3ae 82%, #7c5230 92%, #f0d3ae); box-shadow: inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 2px rgba(44, 16, 0, .64), 0 4px 0 #6a4526, 0 5px 0 #2c1000, 0 14px 20px rgba(8, 3, 0, .72); transition: translate .48s var(--gd-ease-s), box-shadow .48s var(--gd-ease-s), rotate .9s var(--gd-ease-s); }
+.tin__can img { position: absolute; inset: 14px; width: 52px; height: 52px; object-fit: cover; object-position: 50% 64%; border-radius: 50%; corner-shape: round; box-shadow: 0 0 0 2px #2c1000, inset 0 0 4px #000; }
+.tin:is(:hover, :focus-visible) .tin__can { translate: 0 -4px; }
+.tin:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
+.tin[aria-pressed="true"] .tin__can { translate: 0 -10px; rotate: 360deg; box-shadow: inset 0 1px 1px rgba(255, 250, 240, .8), 0 0 0 3px var(--accent), 0 0 32px rgba(237, 128, 0, .56), 0 24px 20px rgba(8, 3, 0, .64); }
+@media (max-width: 900px), (max-height: 560px) {
+  /* Four tins over four controls. */
+  .desk { grid-template-columns: repeat(4, minmax(0, 112px)); justify-content: center; justify-items: center; align-items: end; gap: 20px 0; padding: 20px 12px calc(20px + env(safe-area-inset-bottom)); }
+  .desk__side, .tins { display: contents; }
+  .tin { grid-row: 1; }
+  .tin__can { width: 72px; height: 72px; } .tin__can img { width: 44px; height: 44px; }
+  .knob { --size: 48px; } .lever { height: 48px; }
+  .house { --below: 88px; }
+  .seats--far { --seat: 48px; height: 48px; } .seats--near { --seat: 80px; height: 36px; } .house .projector { width: 96px; }
+}
+/* A phone held sideways: the console stands next to the cinema. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .cinema__room { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 328px; }
+  .house { --pelmet: 56px; --above: 80px; --below: 56px; }
+  .house .projector { width: 72px; }
+  .desk { align-content: center; gap: 24px 0; padding: 64px 12px 12px; box-shadow: inset 1px 0 0 rgba(255, 214, 168, .4), -16px 0 32px rgba(8, 3, 0, .64); }
+}
+@media (prefers-reduced-motion: reduce) { .curtain, .house__beam, .tin__can { transition: none; } .projector__reel { animation: none; } }

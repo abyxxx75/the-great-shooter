@@ -1,75 +1,54 @@
-/* Both controls use the same recessed track, rim and thumb travel. */
-.film-switch {
-  display: grid; align-items: center; min-height: 44px; padding: 0 2px;
-  background: transparent; color: var(--film-paper); touch-action: manipulation;
-}
-.gallery-weather-toggle { justify-self: end; }
-.photo-fold-switch { grid-column: 1; grid-row: 1; justify-self: start; }
-.film-switch__well {
-  position: relative; display: block; width: 66px; height: 30px; border-radius: 18px;
-  border: 1px solid #68645c; background: #161615; box-shadow: inset 0 1px 3px #0009;
-}
-.film-switch__power {
-  position: absolute; right: 8px; top: 8px; width: 12px; height: 12px;
-  stroke: var(--film-paper); stroke-width: 1.6; stroke-linecap: round;
-}
-.film-switch__thumb {
-  position: absolute; top: 2px; left: 2px; width: 24px; height: 24px;
-  display: grid; place-items: center; border-radius: 50%; border: 1px solid #6e6960;
-  background: linear-gradient(#3c3b38, #292825); box-shadow: 0 1px 2px #0008;
-  transition: transform var(--duration-short) var(--ease-soft);
-}
-.gallery-weather-toggle__element { width: 17px; height: 18px; filter: saturate(.2); }
-.gallery-weather-toggle__element svg { display: block; width: 100%; height: 100%; }
-.film-switch[aria-checked="true"] .film-switch__thumb { transform: translateX(36px); border-color: #ac997b; }
-.gallery-weather-toggle[aria-checked="true"] .gallery-weather-toggle__element { filter: none; }
-.film-switch[aria-checked="true"] .film-switch__power { left: 8px; right: auto; stroke: #d9bd91; }
+/* Layers over the photographs: wet film, the weather, then the light under your hand. */
+.gallery-surface, .gallery-weather, .gallery-play { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.gallery-surface { z-index: 1; }
+.gallery-weather { z-index: 2; }
+.gallery-play { z-index: 3; }
+/* Photographs drawn as wet film step aside; they stay in place for screen readers. */
+.collection-frame.is-on-surface .collection-frame__viewport { opacity: 0; }
+.collection-gallery__viewport { position: relative; }
+.film-nav__frames img.is-negative { filter: invert(1) grayscale(1) sepia(1) saturate(3.6) hue-rotate(-18deg) brightness(.68); }
 
-.photo-fold-switch__cap {
-  display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
-  background: conic-gradient(from 32deg, #625f59, #cecbc3 20%, #77746c 42%, #494742 52%, #bbb8af 75%, #625f59);
-  box-shadow: inset 0 0 0 1px #ffffff26, 0 1px 2px #000a;
+/* Without the effects the gallery is only photographs and their film. */
+html:not(.has-effects) :is(.dashboard__start, .dashboard__end, .dashboard__console, .secret-hole) { display: none; }
+html:not(.has-effects) .dashboard__film { grid-column: 2; }
+/* With them the film lies on the desk of the old console, the same one as in the cinema. */
+.has-effects .collection-page { --dashboard: 156px; }
+.has-effects .dashboard {
+  grid-template-columns: auto minmax(0, 384px) auto; justify-content: center; align-content: center; gap: 24px 12px;
+  background: linear-gradient(#3a1c0a, #1e0b00 12%, #140700); box-shadow: inset 0 1px 0 rgba(255, 214, 168, .4), 0 -16px 32px rgba(8, 3, 0, .48);
 }
-.photo-fold-switch__cap::after {
-  content: ''; width: 9px; height: 9px; border-radius: 50%;
-  background: linear-gradient(145deg, #0005, #ffffff26);
-  box-shadow: inset 0 1px 2px #0006, 0 1px 0 #ffffff52;
-}
-.photo-fold-switch[aria-checked="true"] .photo-fold-switch__cap {
-  background: conic-gradient(from 32deg, #927956, #f3dfba 20%, #ac9470 42%, #776347 52%, #ddc39b 75%, #927956);
+.dashboard__console { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 112px); justify-content: center; justify-items: center; align-items: end; }
+.dashboard__console .knob { --size: 48px; }
+.dashboard__console .lever { height: 48px; }
+.dashboard__console .control { gap: 12px; }
+@media (max-height: 560px) {
+  .has-effects .collection-page { --dashboard: 96px; }
+  .has-effects .dashboard { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 320px); }
+  .dashboard__console { grid-column: 4; }
+  .dashboard__console .knob { --size: 36px; }
+  .dashboard__console .lever { height: 36px; }
 }
 
-.gallery-weather {
-  position: absolute; z-index: 1; grid-row: 2; inset: 0;
-  overflow: hidden; pointer-events: none; contain: layout paint;
-  opacity: 0; transition: opacity var(--duration-normal) var(--ease-soft);
+/* Small round buttons. */
+.tool svg { width: 16px; height: 16px; }
+.tool > svg { color: var(--ink-soft); }
+.tool[aria-pressed="true"] > svg { color: var(--accent); }
+.tool .is-on, .tool[aria-pressed="true"] .is-off { display: none; }
+.tool[aria-pressed="true"] .is-on { display: block; }
+/* The cinema is locked until the roll is developed: dim, with a ring that fills on the way there. */
+.tool--reel { position: relative; }
+.tool--reel[aria-disabled="true"] > svg { opacity: .4; }
+.tool--reel[aria-disabled="true"]::before {
+  content: ""; position: absolute; inset: -3px; border-radius: 50%; corner-shape: round; pointer-events: none;
+  background: conic-gradient(var(--accent) calc(var(--progress, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px)); mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
 }
-.gallery-weather.is-active { opacity: 1; }
-.gallery-weather__particle {
-  position: absolute; top: -36px; width: 2px; height: 22px; border-radius: 65% 65% 45% 45%;
-  background: linear-gradient(to bottom, transparent, #eb4a0c88 30%, #ffac37 84%, #ffdf92);
-  box-shadow: 0 3px 5px #ff640544;
-  animation: gallery-weather-fall 3s linear infinite paused;
-}
-.gallery-weather__particle:nth-child(3n) { width: 1px; height: 16px; }
-.gallery-weather[data-material="sun"] .gallery-weather__particle { width: 3px; height: 5px; border-radius: 50%; background: #ffe9a0; box-shadow: 0 0 5px 1px #ffe79f66; }
-.gallery-weather[data-material="sand"] .gallery-weather__particle { width: 2px; height: 2px; border-radius: 40%; background: #e7cf9e; box-shadow: none; }
-.gallery-weather[data-material="water"] .gallery-weather__particle { background: linear-gradient(transparent, #59cfff66 50%, #b5f2ff); box-shadow: none; }
-.gallery-weather.is-moving .gallery-weather__particle { animation-play-state: running; }
-@keyframes gallery-weather-fall {
-  0% { transform: translate3d(0,0,0) rotate(-2deg); opacity: 0; }
-  8% { opacity: .55; }
-  78% { opacity: .45; }
-  100% { transform: translate3d(14px,var(--weather-travel,100svh),0) rotate(-2deg); opacity: 0; }
-}
-@media (max-width: 600px) {
-  .gallery-weather__particle:nth-child(even) { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .film-switch__thumb { transition: none; }
-  .gallery-weather__particle { display: none; animation: none; }
-  .gallery-weather { bottom: auto; height: 28px; background: linear-gradient(#ff79141c, transparent); }
-  .gallery-weather[data-material="sun"] { background: linear-gradient(#fff0a520, transparent); }
-  .gallery-weather[data-material="sand"] { background: linear-gradient(#e7cf9e20, transparent); }
-  .gallery-weather[data-material="water"] { background: linear-gradient(#59cfff20, transparent); }
-}
+.is-unlocked { animation: unlock .96s var(--gd-ease-s); }
+@keyframes unlock { 40% { scale: 1.24; box-shadow: 0 0 32px var(--accent); } }
+@media (hover: hover) { .tool:hover > svg { color: var(--gd-color-orange-light); } }
+
+/* Play the film slowly, either way. */
+.tool--play { flex: none; display: grid; place-items: center; width: 28px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; }
+.tool--play svg { width: 14px; height: 14px; }
+/* The owner's shortcut, which develops the whole roll: nothing to see. */
+.secret-hole { position: absolute; right: 0; top: calc(-1 * var(--film-edge)); width: 44px; height: calc(var(--film-edge) + 6px); padding: 0; border: 0; background: none; outline: none; }

@@ -1,0 +1,28 @@
+*, *::before, *::after { box-sizing: border-box; corner-shape: superellipse(1.5); }
+
+/* Both clip: with only one, phones widen the page to fit a glow that runs past the edge. */
+html { overflow-x: clip; }
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: var(--gd-color-ground);
+  color: var(--gd-color-ink);
+  font: var(--gd-weight-regular) var(--gd-text-body)/var(--gd-text-body-line) var(--gd-font-body);
+  letter-spacing: var(--gd-tracking-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; letter-spacing: inherit; color: inherit; }
+a { color: inherit; }
+svg, img { display: block; flex: none; }
+
+:focus-visible { outline: 2px solid var(--gd-color-orange); outline-offset: 2px; }
+::selection { background: var(--gd-color-orange); color: var(--gd-color-ink-on-orange); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
+}
+.gd-simple *, .gd-simple *::before, .gd-simple *::after { animation: none !important; transition-duration: 0s !important; }

@@ -1,0 +1,6 @@
+/* Everything a product needs: fonts, tokens, base and components. */
+@layer theme, base, components, utilities;
+@import "./fonts.css";
+@import "../tokens/tokens.css";
+@import "./base.css" layer(base);
+@import "./components.css" layer(components);

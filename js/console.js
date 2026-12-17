@@ -1,0 +1,173 @@
+/* The parts of the old console: knobs and a lever made of metal (styles in css/console.css). They turn by click, drag,
+   wheel, arrow keys and touch, click like the real thing, and say what they are set to while they are in use. */
+import { sound } from './sound.js';
+
+const SWEEP = 270; // degrees from one end of a knob to the other
+const CLICKS = 10; // on the way
+const TALKS = 900; // how long a knob keeps showing its value after the last touch, in milliseconds
+const MIDDLE = 0.36; // of the knob's radius: the part that switches it off and on
+const clamp = (value) => Math.max(0, Math.min(1, value));
+
+let player = null;
+sound.whenAllowed((audio, out) => { player = { audio, out }; });
+/** A small piece of metal falling into its notch. */
+function click(pitch, loud) {
+  if (!player || sound.isMuted()) return;
+  const { audio, out } = player;
+  const now = audio.currentTime;
+  const tone = audio.createOscillator();
+  const gain = audio.createGain();
+  tone.type = 'triangle';
+  tone.frequency.setValueAtTime(pitch, now);
+  tone.frequency.exponentialRampToValueAtTime(pitch * 0.3, now + 0.03);
+  gain.gain.setValueAtTime(loud, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+  tone.connect(gain).connect(out);
+  tone.start(now);
+  tone.stop(now + 0.05);
+}
+
+function makeHolder(control, name) {
+  const element = Object.assign(document.createElement('div'), { className: 'control', innerHTML: `${control}<span class="control__name" aria-hidden="true"></span>` });
+  const label = element.lastElementChild;
+  const part = element.firstElementChild;
+  function rename(next) { name = next; label.textContent = next; part.setAttribute('aria-label', next); }
+  rename(name);
+  return { element, part, label, rename, name: () => name };
+}
+
+/** Click anywhere on the scale and the knob goes there; hold and it follows round. Its middle or its name switches it off
+    and on again, back to where it was. A drag that starts in the middle goes up and down, as in music software.
+    `say(value)` is what it shows while it is in use. `onChange(value, byHand)` hears every change. */
+export function createKnob({ name, value, say = (v) => (v ? `${Math.round(v * 100)}%` : 'Off'), onChange }) {
+  const holder = makeHolder('<div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><span class="knob__ring"></span><span class="knob__skirt"></span><span class="knob__cap"></span><span class="knob__mark"></span></div>', name);
+  const { element, part: knob, label } = holder;
+  let last = value || 0.6; // where it goes when it is switched on again
+  let quiet = 0;
+  let over = false;
+  function show(byHand) {
+    knob.style.setProperty('--value', value);
+    knob.setAttribute('aria-valuenow', Math.round(value * 100));
+    knob.setAttribute('aria-valuetext', say(value));
+    onChange(value, byHand);
+    if (element.classList.contains('is-talking')) label.textContent = say(value);
+  }
+  function hush() {
+    if (over || grip) return;
+    label.textContent = holder.name();
+    element.classList.remove('is-talking');
+  }
+  function talk() {
+    label.textContent = say(value);
+    element.classList.add('is-talking');
+    clearTimeout(quiet);
+    quiet = setTimeout(hush, TALKS);
+  }
+  function turn(next) {
+    const before = Math.round(value * CLICKS);
+    value = clamp(next);
+    if (value < 0.015) value = 0;
+    if (value) last = value;
+    if (Math.round(value * CLICKS) !== before) click(1900, 0.1);
+    show(true);
+    talk();
+  }
+  const flip = () => turn(value ? 0 : last);
+
+  /** Where a press is: how far from the middle, as a share of the knob, and the value the scale has there. */
+  function spotOf(event) {
+    const box = knob.getBoundingClientRect();
+    const x = event.clientX - box.left - box.width / 2;
+    const y = event.clientY - box.top - box.height / 2;
+    return { far: Math.hypot(x, y) / (box.width / 2), value: clamp(Math.atan2(x, -y) / (Math.PI * 2) * (360 / SWEEP) + 0.5) };
+  }
+  let grip = null;
+  knob.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    const { far, value: there } = spotOf(event);
+    grip = { x: event.clientX, y: event.clientY, middle: far < MIDDLE, moved: false };
+    knob.setPointerCapture(event.pointerId);
+    knob.classList.add('is-held');
+    if (!grip.middle) turn(Math.round(there * CLICKS) / CLICKS); // a click lands on a line of the scale
+  });
+  knob.addEventListener('pointermove', (event) => {
+    if (!grip) return;
+    const across = event.clientX - grip.x;
+    const down = event.clientY - grip.y;
+    if (!grip.moved && Math.hypot(across, down) < 4) return;
+    grip.moved = true;
+    knob.classList.add('is-turning');
+    if (grip.middle) {
+      grip.x = event.clientX;
+      grip.y = event.clientY;
+      turn(value + (across - down) / 140);
+      return;
+    }
+    const { value: there } = spotOf(event);
+    // Below the knob the scale has a gap: the knob waits at its end and does not jump across to the other.
+    if (Math.abs(there - value) > 0.5 && (value > 0.8 || value < 0.2)) turn(Math.round(value));
+    else turn(there);
+  });
+  function letGo(event) {
+    if (!grip) return;
+    const { middle, moved } = grip;
+    grip = null;
+    knob.classList.remove('is-held', 'is-turning');
+    if (middle && !moved && event.type === 'pointerup') flip();
+    else talk();
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) knob.addEventListener(type, letGo);
+  label.addEventListener('click', flip);
+  element.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') { over = true; talk(); } });
+  element.addEventListener('pointerleave', () => { over = false; clearTimeout(quiet); quiet = setTimeout(hush, 160); });
+  // The wheel belongs to the page until the knob has been chosen.
+  knob.addEventListener('wheel', (event) => {
+    if (document.activeElement !== knob) return;
+    event.preventDefault();
+    turn(value - event.deltaY / 900);
+  }, { passive: false });
+  knob.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); flip(); return; }
+    const move = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05, PageUp: 0.2, PageDown: -0.2, Home: -1, End: 1 }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    turn(value + move);
+  });
+  show(false);
+  return {
+    element,
+    rename: holder.rename,
+    value: () => value,
+    /** Another control changed it: the knob turns by itself, so the visitor sees what happened. */
+    set(next) {
+      if (next === value) return;
+      value = next;
+      if (value) last = value;
+      show(false);
+    },
+  };
+}
+
+/** A knob for something that can be heard. Turning it by hand is a wish to hear it, so that also ends the mute. */
+export function createVolume({ name, value, onChange }) {
+  const knob = createKnob({ name, value, onChange(next, byHand) {
+    if (byHand && next && sound.isMuted()) sound.setMuted(false);
+    onChange(next, byHand);
+  } });
+  knob.element.classList.add('control--volume');
+  return knob;
+}
+
+/** A metal lever: up is on. */
+export function createLever({ name, on, onChange }) {
+  const { element, part: lever, label } = makeHolder('<button class="lever" type="button" role="switch"><span class="lever__slot"></span><span class="lever__bat"></span></button>', name);
+  const show = (byHand) => { lever.setAttribute('aria-checked', String(on)); onChange(on, byHand); };
+  lever.addEventListener('click', () => { on = !on; click(on ? 900 : 700, 0.28); show(true); });
+  label.addEventListener('click', () => lever.click());
+  show(false);
+  return {
+    element,
+    /** Another control changed it. */
+    set(next) { if (next !== on) { on = next; lever.setAttribute('aria-checked', String(on)); } },
+  };
+}

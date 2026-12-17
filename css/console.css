@@ -1,0 +1,40 @@
+/* The parts of the old console (js/console.js): a knob with a lit scale, and a metal lever. */
+/* Registered as a number, so a knob can turn smoothly to where it was clicked. */
+@property --value { syntax: "<number>"; inherits: true; initial-value: 0; }
+.control { display: grid; justify-items: center; gap: 14px; }
+.control__name { font: 600 12px/16px var(--font-sans); color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; }
+.control.is-talking .control__name { color: var(--gd-color-orange-light); }
+/* The value is wider than the name; the knob must not move for it. */
+.control__name { width: 0; display: flex; justify-content: center; }
+.knob { --metal-light: #8a5c3a; --metal-dark: #2c1406; --size: 56px; position: relative; width: var(--size); height: var(--size); border-radius: 50%; corner-shape: round; cursor: pointer; touch-action: none; outline: none; --turn: calc((var(--value) - .5) * 270deg); transition: --value .24s var(--gd-ease-s); }
+.knob.is-turning { cursor: grabbing; transition: none; }
+/* The scale around the knob can be clicked too. */
+.knob::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; corner-shape: round; }
+.knob > * { position: absolute; inset: 0; border-radius: 50%; corner-shape: round; pointer-events: none; }
+/* The scale around it lights up as far as it is turned. */
+.knob__ring {
+  inset: -10px; background: conic-gradient(from -137deg, var(--accent) calc(var(--value) * 270deg + 4deg), rgba(255, 236, 220, .36) 0 274deg, transparent 0);
+  -webkit-mask: repeating-conic-gradient(from -136.2deg, #000 0 2.4deg, transparent 2.4deg 27deg), radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px)); -webkit-mask-composite: source-in;
+  mask: repeating-conic-gradient(from -136.2deg, #000 0 2.4deg, transparent 2.4deg 27deg) intersect, radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px));
+}
+.knob__skirt { rotate: var(--turn); background: repeating-conic-gradient(#0a0300 0 5deg, #3c2210 5deg 10deg); box-shadow: 0 0 0 1px rgba(14, 5, 0, .8); }
+.knob::before { content: ""; position: absolute; inset: 0; border-radius: 50%; corner-shape: round; box-shadow: 0 6px 12px rgba(8, 3, 0, .72), 0 14px 24px rgba(8, 3, 0, .48); }
+/* Pointed at, the whole scale comes up. Muted, the volume knobs lose their light. */
+@media (hover: hover) { .knob:hover .knob__ring { filter: brightness(1.24); } }
+.control--volume :is(.knob__ring, .knob__mark) { transition: filter .24s var(--gd-ease-s); }
+.is-silent .control--volume .knob__ring, .is-silent .control--volume .knob__mark { filter: grayscale(1) opacity(.56); }
+/* The light stays where it is while the knob turns under it. */
+.knob__cap {
+  inset: 10%; background: radial-gradient(circle at 36% 24%, rgba(255, 246, 232, .5), transparent 52%), conic-gradient(from 40deg, var(--metal-light), var(--metal-dark), var(--metal-light) 25%, var(--metal-dark) 40%, var(--metal-light) 52%, var(--metal-dark) 66%, var(--metal-light) 78%, var(--metal-dark) 90%, var(--metal-light));
+  box-shadow: inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 3px rgba(14, 5, 0, .56);
+}
+.knob__mark { rotate: var(--turn); }
+.knob__mark::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 12%; width: 3px; height: 28%; border-radius: 2px; background: var(--gd-color-orange-light); box-shadow: 0 1px 0 rgba(255, 246, 232, .5); }
+:is(.knob, .lever):focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 12px; }
+
+.lever { --metal-light: #e8c9a4; --metal-dark: #7c5636; position: relative; width: 44px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; outline: none; }
+.lever__slot { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; translate: -50% -50%; border-radius: 50%; corner-shape: round; background: radial-gradient(circle at 50% 50%, #0e0500 0 5px, var(--metal-dark) 6px, var(--metal-light) 12px); box-shadow: 0 2px 4px rgba(8, 3, 0, .64), inset 0 0 0 1px rgba(14, 5, 0, .48); }
+.lever__bat { position: absolute; left: calc(50% - 6px); top: 50%; width: 12px; height: calc(50% - 2px); transform-origin: 50% 0; border-radius: 5px 5px 7px 7px; background: linear-gradient(90deg, var(--metal-dark), #fff1dc 36%, var(--metal-dark)); box-shadow: 0 6px 8px rgba(8, 3, 0, .56); transition: transform var(--gd-duration-base) var(--gd-ease-s); }
+.lever[aria-checked="true"] .lever__bat { transform: scaleY(-1); }
+.lever[aria-checked="true"] .lever__slot { box-shadow: 0 0 0 2px var(--accent), 0 0 16px rgba(237, 128, 0, .64); }
+@media (prefers-reduced-motion: reduce) { .lever__bat, .knob { transition: none; } }

@@ -1,18 +1,17 @@
 /* The cinema. Pick a film tin: the curtain closes, the roll is changed, and the curtain opens on another series. */
+import { buildSeats } from './cinema-seats.js';
 import { createScreen, holdOf, STOPS } from './cinema-screen.js';
 import { createSoundtrack } from './cinema-soundtrack.js';
 import { createKnob, createLever, createVolume } from './console.js';
 import { drawProjector } from './projector-drawing.js';
 import { REELS } from './reels.js';
-import { createSoundButton } from './sound.js';
+import { sound } from './sound.js';
 import { visit } from './visit.js';
 import { whileVisible } from './while-visible.js';
 
 const CLOSES = 900; // the curtain, in milliseconds, as in css/cinema.css
 const SHAPE = 0.8; // width of the screen for its height
 const PACE = 0.5;
-// The weather knob is only a volume, so it is named after what is heard.
-const HEARD = { lava: 'Fire', sun: 'Birds', water: 'Rain', sand: 'Wind' };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -34,7 +33,8 @@ function drawVelvet() {
   return `url(${velvet.toDataURL()})`;
 }
 house.style.setProperty('--velvet', drawVelvet());
-house.querySelector('.seats--far').insertAdjacentHTML('afterend', drawProjector('back'));
+buildSeats(house.querySelector('.seats'));
+house.querySelector('.seats').insertAdjacentHTML('afterend', drawProjector('back'));
 
 new ResizeObserver(() => {
   const { clientWidth: width, clientHeight: height } = house;
@@ -65,11 +65,13 @@ const speed = createKnob({
   say: (pace) => (pace > STOPS ? `${Math.round(holdOf(pace))} s a photo` : 'Stopped'),
 });
 const music = createVolume({ name: 'Music', value: 0.6, onChange: soundtrack.setMusic });
-const weather = createVolume({ name: 'Weather', value: 0.5, onChange: soundtrack.setWeather });
 const colour = createLever({ name: 'Real colour', on: false, onChange: (on) => screen.setFilmLook(!on) });
+// The second lever answers the first: up, everything can be heard.
+const heard = createLever({ name: 'Sound', on: !sound.isMuted(), onChange: (on, byHand) => { if (byHand) sound.setMuted(!on); } });
+sound.listen(() => heard.set(!sound.isMuted()));
 const [left, right] = document.querySelectorAll('.desk__side');
 left.append(colour.element, speed.element);
-right.append(music.element, weather.element);
+right.append(music.element, heard.element);
 
 /* ---------- the rolls ---------- */
 
@@ -85,15 +87,14 @@ async function putOn(id) {
   if (id === showing) return;
   const first = !showing;
   showing = id;
-  const { name, material } = REELS.find((reel) => reel.id === id);
+  const { name } = REELS.find((reel) => reel.id === id);
   tins.forEach(({ id: other, tin }) => tin.setAttribute('aria-pressed', String(other === id)));
   canvas.setAttribute('aria-label', `${name}, photographs`);
   history.replaceState(history.state, '', `?reel=${id}`);
   house.classList.remove('is-open');
   if (!first && !still) await wait(CLOSES);
   if (showing !== id) return;
-  weather.rename(HEARD[material]);
-  soundtrack.setSeries(material);
+  soundtrack.setSeries(id);
   await Promise.all([screen.show(id), still ? null : wait(400)]);
   if (showing === id) house.classList.add('is-open');
 }
@@ -115,7 +116,6 @@ function leave() {
   else location.href = 'index.html';
 }
 document.querySelector('.cinema__back').addEventListener('click', leave);
-document.querySelector('.cinema__tools').prepend(createSoundButton({ className: 'cinema__sound' }).element);
 
 let paceBefore = PACE;
 window.addEventListener('keydown', (event) => {

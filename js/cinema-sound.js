@@ -1,12 +1,12 @@
-/* The projector room: the motor hums, the film clatters as fast as it runs, and the record plays. Like a gramophone, the
-   music winds up when it starts and winds down when it stops. A gallery has only the record. */
+/* The projector room: the motor hums, the film clatters as fast as it runs, and the record of the series plays.
+   A gallery has only the record. */
 import { makeMusic } from './cinema-music.js';
 import { between, makeLoop, makeNoise, playLoop, sway } from './noise.js';
 
 const TAU = Math.PI * 2;
 const FRAMES = 16; // a second, as in silent film: one pull of the claw for each
-const MUSIC = 0.36;
-const CLATTER = 0.8;
+const MUSIC = 0.6;
+const CLATTER = 0.26; // the film stays under the music, a texture rather than a beat
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 /** The claw catches a hole, pulls the film down, and lets go: tick, tock, sixteen times a second. */
@@ -37,54 +37,58 @@ function motor(audio) {
 export function createRecord(audio, out) {
   let on = false;
   let heard = 0;
+  let series = null;
   let music = null;
   async function startMusic() {
-    const record = await makeMusic();
-    if (!on || music) return;
+    const wanted = series;
+    const piece = await makeMusic(wanted);
+    if (!on || music || wanted !== series) return;
     const source = audio.createBufferSource();
     const gain = audio.createGain();
-    source.buffer = record;
+    source.buffer = piece;
     source.loop = true;
-    source.playbackRate.value = 0.4; // the record starts slowly
-    source.playbackRate.setTargetAtTime(1, audio.currentTime, 0.2);
-    sway(audio, source.playbackRate, 1.8, 0.004); // and is not quite round
+    sway(audio, source.playbackRate, 2.6, 0.0012); // a record is never quite round
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(MUSIC * heard, audio.currentTime, 0.08);
+    gain.gain.setTargetAtTime(MUSIC * heard, audio.currentTime, 0.6); // it comes in softly
     source.connect(gain).connect(out);
     source.start();
     music = { source, gain };
   }
-  function stopMusic() {
+  function stopMusic(slowly) {
     if (!music) return;
     const { source, gain } = music;
     music = null;
     const now = audio.currentTime;
-    source.playbackRate.cancelScheduledValues(now);
-    source.playbackRate.setTargetAtTime(0.3, now, 0.35);
     gain.gain.cancelScheduledValues(now);
-    gain.gain.setTargetAtTime(0, now, 0.2);
-    source.stop(now + 2);
+    gain.gain.setTargetAtTime(0, now, slowly ? 0.7 : 0.2);
+    source.stop(now + (slowly ? 4 : 2));
   }
   return {
     /** `playing` keeps the record turning while it is out of hearing. */
     set(loud, playing = loud > 0) {
       heard = loud;
       if (playing && !on) { on = true; startMusic(); }
-      if (!playing && on) { on = false; stopMusic(); }
+      if (!playing && on) { on = false; stopMusic(false); }
       music?.gain.gain.setTargetAtTime(MUSIC * loud, audio.currentTime, 0.08);
     },
-    /** Turning the reels fast hurries the record along. */
-    hurry(fast) { music?.source.playbackRate.setTargetAtTime(fast ? 1.3 : 1, audio.currentTime, 0.4); },
+    /** Each series has its own piece: the one playing fades out while the next fades in. */
+    choose(next) {
+      if (next === series) return;
+      series = next;
+      stopMusic(true);
+      if (on) startMusic();
+    },
   };
 }
 
-export function createCinemaSound(audio, out) {
+export function createCinemaSound(audio, out, series) {
   const record = createRecord(audio, out);
+  record.choose(series);
   record.set(1);
-  const film = playLoop(audio, out, clatter(audio), [['highpass', 170], ['lowpass', 5200]]);
+  const film = playLoop(audio, out, clatter(audio), [['highpass', 240], ['lowpass', 3000]]);
   const whirr = playLoop(audio, out, makeNoise(audio, 4), [['bandpass', 1100, 0.6]]);
   const hum = playLoop(audio, out, motor(audio), []);
-  hum.gain.gain.value = 0.08;
+  hum.gain.gain.value = 0.03;
   let ran = 0;
   return {
     /** `speed` in photographs a second; `moving` from 0, at rest, to 1. */
@@ -95,9 +99,9 @@ export function createCinemaSound(audio, out) {
       const pace = clamp(0.84 + speed * 0.16, 0.84, 2.1);
       film.source.playbackRate.setTargetAtTime(pace, now, 0.08);
       film.gain.gain.setTargetAtTime(moving * CLATTER, now, 0.06);
-      whirr.gain.gain.setTargetAtTime(moving * (0.1 + 0.06 * pace), now, 0.1);
+      whirr.gain.gain.setTargetAtTime(moving * (0.035 + 0.02 * pace), now, 0.1);
       hum.source.playbackRate.setTargetAtTime(0.9 + 0.1 * pace, now, 0.2);
-      record.hurry(speed > 5);
     },
+    choose: record.choose,
   };
 }

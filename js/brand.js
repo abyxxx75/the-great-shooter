@@ -1,6 +1,6 @@
-/* The Great Designer world around every 2D page: the grain ground, light on glass, and the footer with its scene and the Effects switch. */
+/* The Great Designer world around every 2D page: the grain ground, light on glass, and the footer with its scene and Orange scale. */
 import { createSpotlight } from '../vendor/great-designer-ds/dist/effects/index.js';
-import { createEffectsSwitch } from './effects.js';
+import { createOrangeScaleButton } from './effects.js';
 import { createFooterScene } from './footer-scene.js';
 import { createGrainGround } from './grain-ground.js';
 
@@ -8,6 +8,7 @@ createSpotlight();
 createGrainGround();
 const footer = document.querySelector('.site-footer');
 createFooterScene(footer);
-const controls = Object.assign(document.createElement('div'), { className: 'footer__controls' });
-controls.append(createEffectsSwitch());
-footer.append(controls);
+// Back to top and Orange scale stand side by side, the same size.
+const pair = Object.assign(document.createElement('div'), { className: 'footer__pair' });
+footer.querySelector('#backToTop')?.after(pair);
+pair.append(...[footer.querySelector('#backToTop'), createOrangeScaleButton()].filter(Boolean));

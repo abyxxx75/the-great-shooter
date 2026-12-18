@@ -6,7 +6,6 @@ html, body.cinema { height: 100%; }
 .cinema__logo svg { display: block; width: 80px; height: 36px; }
 .cinema__tools { display: flex; gap: 8px; }
 .cinema__tools svg { width: 16px; height: 16px; color: var(--accent); }
-.cinema__sound[aria-pressed="false"] svg { color: var(--ink-soft); }
 .cinema__title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 .cinema__empty { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: var(--gd-color-ground-deep); text-align: center; }
 
@@ -28,15 +27,27 @@ html, body.cinema { height: 100%; }
 .house__screen { position: absolute; left: 50%; top: calc(var(--above) + (100% - var(--above) - var(--below) - var(--tall)) / 2); width: calc(var(--tall) * .8); height: var(--tall); translate: -50% 0; border-radius: 12px; overflow: hidden; background: #070301; box-shadow: 0 0 0 8px #0a0300, 0 0 120px color-mix(in srgb, var(--glow) 48%, transparent); }
 .house__beam { position: absolute; left: 50%; bottom: 40px; width: calc(var(--tall) * .9); height: calc(100% - 100px); translate: -50% 0; background: conic-gradient(from -26deg at 50% 100%, transparent, rgba(255, 220, 166, .36) 18deg 34deg, transparent 52deg); -webkit-mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity .9s var(--gd-ease-s); }
 .is-open .house__beam { opacity: 1; }
-.seats { position: absolute; left: -24px; right: -24px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72'%3E%3Cpath d='M5 72V24C5 10 18 5 48 5s43 5 43 19v48Z' fill='%230b0400' stroke='%23ffb470' stroke-opacity='.3' stroke-width='1.500'/%3E%3C/svg%3E") 50% 0 / var(--seat) auto repeat-x; }
-.seats--far { --seat: 64px; bottom: 0; height: 64px; opacity: .8; }
-.seats--near { --seat: 104px; bottom: -8px; height: 48px; }
+/* One row in front, seen from behind, with the aisle where the projector stands. Only the top of each back shows. */
+.seats { --seat: clamp(104px, 11vw, 180px); position: absolute; left: 0; right: 0; bottom: calc(var(--seat) * -.42); display: flex; justify-content: center; pointer-events: none; filter: drop-shadow(0 -2px 10px rgba(8, 3, 0, .6)); }
+.seats__parts { position: absolute; }
+.seats__side { display: flex; flex: 1 1 0; min-width: 0; overflow: hidden; }
+.seats__side--left { justify-content: flex-end; }
+.seat { flex: none; display: block; width: var(--seat); height: calc(var(--seat) * 1.15); }
+.seats__aisle { flex: none; width: calc(var(--seat) * 1.1); }
 .house .projector { position: absolute; left: 50%; bottom: -14px; width: 132px; translate: -50% 0; filter: drop-shadow(0 8px 16px rgba(8, 3, 0, .8)); pointer-events: none; }
 .projector__reel { animation: reel-turn 6s linear infinite; }
 @keyframes reel-turn { to { rotate: 360deg; } }
 
-.desk { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 32px; min-height: var(--desk); padding: 20px max(var(--pad), (100% - 1120px) / 2) calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(#3a1c0a, #1e0b00 12%, #140700); box-shadow: inset 0 1px 0 rgba(255, 214, 168, .4), 0 -16px 32px rgba(8, 3, 0, .64); }
-.desk__side { display: flex; justify-content: center; gap: 48px; }
+.desk { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 32px; min-height: var(--desk); padding: 20px max(var(--pad), (100% - 1120px) / 2) calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(255, 200, 150, .06), transparent 18%, rgba(0, 0, 0, .5)), repeating-linear-gradient(91deg, rgba(255, 196, 140, .035) 0 2px, transparent 2px 7px, rgba(0, 0, 0, .1) 7px 9px, transparent 9px 16px), repeating-linear-gradient(88deg, transparent 0 40px, rgba(0, 0, 0, .14) 40px 44px, transparent 44px 97px), linear-gradient(90deg, #2a1208, #3b1b0a 30%, #2b1307 60%, #361809);
+  box-shadow: inset 0 2px 0 #c58d4e, inset 0 3px 0 #f2cf9a40, inset 0 4px 0 rgba(0, 0, 0, .6), 0 -16px 32px rgba(8, 3, 0, .64); }
+/* A brushed-metal plate for each side, held by four screws, its names engraved. */
+.desk__side { position: relative; padding: 18px 32px 14px; border-radius: 10px; corner-shape: round;
+  --screw: radial-gradient(circle at 42% 36%, #f6dcb4, #9a6a40 1.6px, #3a2010 3.2px, #0d0500 4px, transparent 4.6px);
+  background: var(--screw) 5px 5px / 10px 10px no-repeat, var(--screw) calc(100% - 5px) 5px / 10px 10px no-repeat, var(--screw) 5px calc(100% - 5px) / 10px 10px no-repeat, var(--screw) calc(100% - 5px) calc(100% - 5px) / 10px 10px no-repeat,
+    linear-gradient(rgba(255, 236, 214, .08), transparent 40%, rgba(0, 0, 0, .3)), repeating-linear-gradient(90deg, rgba(255, 236, 214, .028) 0 1px, transparent 1px 2px, rgba(0, 0, 0, .05) 2px 3px), linear-gradient(90deg, #22150d, #2e1d12 50%, #22150d);
+  box-shadow: 0 0 0 1px #0a0400, inset 0 1px 0 rgba(255, 228, 196, .22), inset 0 -1px 0 rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 214, 168, .12), 0 12px 24px rgba(8, 3, 0, .56); }
+.desk__side { display: flex; justify-content: center; gap: 44px; }
 .tins { display: flex; gap: 20px; }
 .tin { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: 600 12px/16px var(--font-sans); cursor: pointer; border-radius: 16px; transition: color var(--gd-duration-base) var(--gd-ease-s); }
 .tin__can { position: relative; width: 80px; height: 80px; border-radius: 50%; corner-shape: round; background: repeating-radial-gradient(circle, transparent 0 5px, rgba(44, 16, 0, .28) 5px 6px), conic-gradient(from 30deg, #f0d3ae, #8d6238, #f0d3ae 25%, #7c5230 42%, #f0d3ae 54%, #8d6238 70%, #f0d3ae 82%, #7c5230 92%, #f0d3ae); box-shadow: inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 2px rgba(44, 16, 0, .64), 0 4px 0 #6a4526, 0 5px 0 #2c1000, 0 14px 20px rgba(8, 3, 0, .72); transition: translate .48s var(--gd-ease-s), box-shadow .48s var(--gd-ease-s), rotate .9s var(--gd-ease-s); }
@@ -52,7 +63,7 @@ html, body.cinema { height: 100%; }
   .tin__can { width: 72px; height: 72px; } .tin__can img { width: 44px; height: 44px; }
   .knob { --size: 48px; } .lever { height: 48px; }
   .house { --below: 88px; }
-  .seats--far { --seat: 48px; height: 48px; } .seats--near { --seat: 80px; height: 36px; } .house .projector { width: 96px; }
+  .seats { --seat: 104px; } .house .projector { width: 96px; }
 }
 /* A phone held sideways: the console stands next to the cinema. */
 @media (max-height: 560px) and (orientation: landscape) {

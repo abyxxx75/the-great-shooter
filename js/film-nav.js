@@ -6,7 +6,7 @@ import { createFilmReel } from './film-reel.js';
 
 (() => {
   const frames = [
-    { href: 'index.html', name: 'Home', photo: 'assets/video/hero-poster.jpg' },
+    { href: 'index.html', name: 'Home', photo: 'assets/thumbs/daybreak-10.jpg' },
     { href: 'daybreak.html', name: 'Daybreak', photo: 'assets/thumbs/daybreak-01.jpg' },
     { href: 'noon.html', name: 'Noon', photo: 'assets/thumbs/noon-01.jpg' },
     { href: 'night.html', name: 'Night', photo: 'assets/thumbs/night-06.jpg' },

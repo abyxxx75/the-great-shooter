@@ -1,10 +1,10 @@
 /* Effects: the playful layer of the site. Every visit starts without it: plain photographs in their own colours, no
-   weather and no controls. The switch in every footer brings it all out, with a console in the galleries where each
+   weather and no controls. Orange scale, in every footer, brings it all out, with a console in the galleries where each
    part can be turned by itself. The choice lasts for the visit. */
 const KEY = 'great-shooter-effects-visit';
 const listeners = new Set();
 
-/** `controls` is the switch in the footer, `weather` falls over the photographs, `hue` is the old film look. */
+/** `controls` is Orange scale in the footer, `weather` falls over the photographs, `hue` is the old film look. */
 let state = { controls: false, weather: false, hue: false };
 try { state = { ...state, ...JSON.parse(sessionStorage.getItem(KEY)) }; } catch { /* Everything starts off. */ }
 
@@ -24,12 +24,17 @@ export const effects = {
   listen(listener) { listeners.add(listener); },
 };
 
-/** The main switch, for the corner of the footer. */
-export function createEffectsSwitch() {
-  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'effects-button', title: 'Effects', innerHTML: '<span></span>' });
-  button.setAttribute('role', 'switch');
-  button.setAttribute('aria-label', 'Effects');
-  const show = () => button.setAttribute('aria-checked', String(state.controls));
+const HALF = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor"/></svg>';
+
+/** Orange scale, next to Back to top in every footer. It says what a press will do: orange while it waits, and once
+    everything else has gone orange it takes the plain colour of the site and offers the regular colours back. */
+export function createOrangeScaleButton() {
+  const button = Object.assign(document.createElement('button'), { type: 'button' });
+  const show = () => {
+    const on = state.controls;
+    button.className = `gd-button ${on ? 'gd-glass' : 'gd-button-main'} orange-scale`;
+    button.innerHTML = `${HALF}${on ? 'Regular colour' : 'Orange scale'}`;
+  };
   button.addEventListener('click', () => { const on = !state.controls; change({ controls: on, weather: on, hue: on }); });
   listeners.add(show);
   show();

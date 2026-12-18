@@ -204,15 +204,12 @@ body:has(> .film-menu.is-open) > .top-bar .top-bar__logo{ opacity:1; visibility:
 .footer__arc a.is-lit::before{ opacity:0; }
 .footer__arc a:is(:hover, :focus-visible, .is-lit){ color:var(--ink); }
 .footer__base{ position:absolute; inset:auto var(--pad) 24px; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; }
-.footer__controls{ position:absolute; right:var(--pad); bottom:24px; display:flex; gap:8px; }
-/* A switch inside a button, for the effects. */
-.effects-button{ display:grid; place-items:center; width:44px; height:44px; margin:-14px -8px; padding:0; border:0; background:none; }
-.effects-button span{ position:relative; width:28px; height:16px; border-radius:8px; background:var(--gd-color-line-control); transition:background var(--gd-duration-base) var(--gd-ease-s); }
-.effects-button span::after{ content:""; position:absolute; top:3px; left:3px; width:10px; height:10px; border-radius:5px; corner-shape:round; background:var(--ink); transition:translate var(--gd-duration-base) var(--gd-ease-s); }
-.effects-button[aria-checked="true"] span{ background:var(--accent); }
-.effects-button[aria-checked="true"] span::after{ translate:12px 0; background:var(--gd-color-ink-on-orange); }
-.effects-button:focus-visible{ outline:2px solid var(--gd-color-orange-light); outline-offset:-6px; border-radius:16px; }
-@media (max-width:600px){ .footer__controls{ bottom:48px; } .footer__base{ justify-content:flex-start; } .footer__base p{ text-align:left; } }
+/* Back to top and Orange scale: a pair of the same width. */
+.footer__pair{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.footer__pair .gd-button{ justify-content:center; min-width:min(164px, 50vw - 28px); padding-inline:12px; } /* wide enough for Regular colour, so nothing moves when the words change */
+/* Over an orange footer, plain glass would turn orange too: this glass is darker, so the pair keeps its own colours. */
+.footer__pair .gd-glass{ background:rgba(22, 9, 2, .62); }
+@media (hover:hover){ .footer__pair .gd-button.gd-glass:not(:disabled):hover{ background:rgba(40, 18, 6, .72); } }
 .footer__base p{ flex-basis:100%; text-align:center; color:var(--ink-soft); font-size:12px; line-height:16px; }
 
 /* The light that takes the whole screen on the way into the cinema (js/way-in.js). */

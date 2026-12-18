@@ -1,5 +1,6 @@
 /* The parts of the old console: knobs and a lever made of metal (styles in css/console.css). They turn by click, drag,
    wheel, arrow keys and touch, click like the real thing, and say what they are set to while they are in use. */
+import { fetchSound, loadSound } from './recordings.js';
 import { sound } from './sound.js';
 
 const SWEEP = 270; // degrees from one end of a knob to the other
@@ -8,23 +9,27 @@ const TALKS = 900; // how long a knob keeps showing its value after the last tou
 const MIDDLE = 0.36; // of the knob's radius: the part that switches it off and on
 const clamp = (value) => Math.max(0, Math.min(1, value));
 
+/* What the metal sounds like, and how loud: a knob passing a line of its scale, a knob pressed off or on, a lever. */
+const CLIPS = { tick: ['tick.wav', 0.2], press: ['click.wav', 0.36], lever: ['switch.wav', 0.44] };
+const LATE = 0.2; // seconds: a click that comes after this is worse than none
+for (const [file] of Object.values(CLIPS)) fetchSound(file).catch(() => {}); // tried again below
 let player = null;
-sound.whenAllowed((audio, out) => { player = { audio, out }; });
-/** A small piece of metal falling into its notch. */
-function click(pitch, loud) {
+sound.whenAllowed((audio, out) => {
+  const ready = Object.entries(CLIPS).map(([name, [file]]) => [name, loadSound(audio, file).catch(() => null)]);
+  player = { audio, out, clips: Object.fromEntries(ready) };
+});
+async function click(name) {
   if (!player || sound.isMuted()) return;
-  const { audio, out } = player;
-  const now = audio.currentTime;
-  const tone = audio.createOscillator();
+  const { audio, out, clips } = player;
+  const asked = audio.currentTime;
+  const buffer = await clips[name];
+  if (!buffer || audio.currentTime - asked > LATE) return;
+  const source = audio.createBufferSource();
   const gain = audio.createGain();
-  tone.type = 'triangle';
-  tone.frequency.setValueAtTime(pitch, now);
-  tone.frequency.exponentialRampToValueAtTime(pitch * 0.3, now + 0.03);
-  gain.gain.setValueAtTime(loud, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
-  tone.connect(gain).connect(out);
-  tone.start(now);
-  tone.stop(now + 0.05);
+  source.buffer = buffer;
+  gain.gain.value = CLIPS[name][1];
+  source.connect(gain).connect(out);
+  source.start();
 }
 
 function makeHolder(control, name) {
@@ -63,16 +68,17 @@ export function createKnob({ name, value, say = (v) => (v ? `${Math.round(v * 10
     clearTimeout(quiet);
     quiet = setTimeout(hush, TALKS);
   }
-  function turn(next) {
+  function turn(next, pressed = false) {
     const before = Math.round(value * CLICKS);
     value = clamp(next);
     if (value < 0.015) value = 0;
     if (value) last = value;
-    if (Math.round(value * CLICKS) !== before) click(1900, 0.1);
+    if (pressed) click('press');
+    else if (Math.round(value * CLICKS) !== before) click('tick');
     show(true);
     talk();
   }
-  const flip = () => turn(value ? 0 : last);
+  const flip = () => turn(value ? 0 : last, true);
 
   /** Where a press is: how far from the middle, as a share of the knob, and the value the scale has there. */
   function spotOf(event) {
@@ -158,11 +164,16 @@ export function createVolume({ name, value, onChange }) {
   return knob;
 }
 
-/** A metal lever: up is on. */
+/** A metal toggle with a pilot lamp above it: up is on, and the lamp is lit. */
 export function createLever({ name, on, onChange }) {
-  const { element, part: lever, label } = makeHolder('<button class="lever" type="button" role="switch"><span class="lever__slot"></span><span class="lever__bat"></span></button>', name);
+  const { element, part: lever, label } = makeHolder('<button class="lever" type="button" role="switch"><span class="lever__lamp"></span><span class="lever__slot"></span><span class="lever__bat"></span></button>', name);
   const show = (byHand) => { lever.setAttribute('aria-checked', String(on)); onChange(on, byHand); };
-  lever.addEventListener('click', () => { on = !on; click(on ? 900 : 700, 0.28); show(true); });
+  lever.addEventListener('click', () => {
+    on = !on;
+    if (!on) click('lever'); // before: this may be the lever that silences everything
+    show(true);
+    if (on) click('lever'); // after: or the one that ends the silence
+  });
   label.addEventListener('click', () => lever.click());
   show(false);
   return {

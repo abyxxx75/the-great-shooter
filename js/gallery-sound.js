@@ -2,12 +2,14 @@
    on screen, and nothing is made until there is something to hear. */
 import { makeMusic } from './cinema-music.js';
 import { createRecord } from './cinema-sound.js';
+import { REELS } from './reels.js';
 import { loudness, sound } from './sound.js';
 import { createWeatherSound } from './weather-sound.js';
 
 const MUSIC = 2; // the knob all the way up, as loud as in the cinema
 
 export function createGallerySound({ stage, material }) {
+  const series = REELS.find((reel) => reel.material === material)?.id;
   const parts = {}; // weather and record, once made
   const asked = new Set();
   const listeners = new Set();
@@ -22,7 +24,7 @@ export function createGallerySound({ stage, material }) {
   }
   function update() {
     if (level) need('weather', (audio, out) => createWeatherSound(audio, out, material));
-    if (music) need('record', createRecord);
+    if (music) need('record', (audio, out) => { const record = createRecord(audio, out); record.choose(series); return record; });
     const near = onScreen ? 1 : 0;
     parts.weather?.setVolume(level, near);
     parts.record?.set(near * loudness(music) * MUSIC, music > 0);
@@ -37,7 +39,7 @@ export function createGallerySound({ stage, material }) {
     setWeather(next) { level = next; changed(); },
     setMusic(next) { music = next; changed(); },
     /** Plays the music through out of hearing, so it starts the moment its knob is turned. */
-    prepareMusic() { makeMusic(); },
+    prepareMusic() { makeMusic(series); },
     hasSound: () => level > 0 || music > 0,
     listen(listener) { listeners.add(listener); },
   };

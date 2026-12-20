@@ -227,7 +227,7 @@ export function createStudio(engine, cloth, programs, lens, room) {
         (through === 'lens' ? hole : rear.screen).draw();
         gl.colorMask(true, true, true, true);
       }
-      P.backdrop.use({ room: room.picture, cloth, roomView: room.matrix, eye: view.eye, ahead: view.ahead, right: view.right, up: view.up, open: [view.tan * view.aspect, view.tan], board: BOARD, lift });
+      P.backdrop.use({ blur: room.blur, room: room.picture, cloth, roomView: room.matrix, eye: view.eye, ahead: view.ahead, right: view.right, up: view.up, open: [view.tan * view.aspect, view.tan], board: BOARD, lift });
       engine.cover();
       const onBack = (base) => {
         P.solid.set({ model: base }); rear.solid.draw();

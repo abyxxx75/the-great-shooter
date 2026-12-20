@@ -8,3 +8,9 @@ export const visit = {
     try { sessionStorage.setItem(`great-shooter-${key}`, JSON.stringify(value)); } catch {}
   },
 };
+
+/** Calls back when the browser brings this page back just as it was left, for example with Back. Other pages may have
+    changed what `visit` holds since then. */
+export function onReturn(callback) {
+  window.addEventListener('pageshow', (event) => { if (event.persisted) callback(); });
+}

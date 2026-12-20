@@ -2,6 +2,7 @@
    wheel, arrow keys and touch, click like the real thing, and say what they are set to while they are in use. */
 import { fetchSound, loadSound } from './recordings.js';
 import { sound } from './sound.js';
+import { onReturn, visit } from './visit.js';
 
 const SWEEP = 270; // degrees from one end of a knob to the other
 const CLICKS = 10; // on the way
@@ -154,13 +155,16 @@ export function createKnob({ name, value, say = (v) => (v ? `${Math.round(v * 10
   };
 }
 
-/** A knob for something that can be heard. Turning it by hand is a wish to hear it, so that also ends the mute. */
-export function createVolume({ name, value, onChange }) {
-  const knob = createKnob({ name, value, onChange(next, byHand) {
+/** A knob for something that can be heard. Turning it by hand is a wish to hear it, so that also ends the mute.
+    With `keptAs` the visit remembers what a hand has set, and the knob starts there on the next page. */
+export function createVolume({ name, value, keptAs, onChange }) {
+  const knob = createKnob({ name, value: (keptAs && visit.get(keptAs)) ?? value, onChange(next, byHand) {
     if (byHand && next && sound.isMuted()) sound.setMuted(false);
+    if (byHand && keptAs) visit.set(keptAs, next);
     onChange(next, byHand);
   } });
   knob.element.classList.add('control--volume');
+  if (keptAs) onReturn(() => knob.set(visit.get(keptAs) ?? knob.value()));
   return knob;
 }
 

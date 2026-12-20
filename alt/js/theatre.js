@@ -1,6 +1,7 @@
 /* What you can hold in the cinema: the film, the console and the music of the 2D site, for the hall in house.js. */
 import { createScreen, holdOf, STOPS } from '../../js/cinema-screen.js';
 import { createKnob, createLever, createVolume } from '../../js/console.js';
+import { createMachineSwitch } from '../../js/machine-switch.js';
 import { REELS } from '../../js/reels.js';
 import { sound } from '../../js/sound.js';
 import { createSong } from './song.js';
@@ -14,12 +15,13 @@ export function createTheatre({ desk, canvas, still }) {
   const colour = (text) => text.split(' ').map((v) => Math.max(0.03, (Number(v) / 255) ** 2.2));
   let light = state.light;
   const screen = createScreen(canvas, { onPhoto: (photo) => { if (photo.light) light = colour(photo.light); } });
-  const song = createSong();
+  const machineSwitch = createMachineSwitch();
+  const song = createSong(machineSwitch);
   let inside = false;
   let volume = 0.6;
 
   const speed = createKnob({ name: 'Speed', value: still() ? 0 : PACE, onChange: screen.setPace, say: (pace) => (pace > STOPS ? `${Math.round(holdOf(pace))} s a photo` : 'Stopped') });
-  const music = createVolume({ name: 'Music', value: volume, onChange: (value) => { volume = value; song.setMusic(value); } });
+  const music = createVolume({ name: 'Music', value: volume, keptAs: 'music', onChange: (value) => { volume = value; song.setMusic(value); } });
   const real = createLever({ name: 'Real colour', on: false, onChange: (on) => screen.setFilmLook(!on) });
   const heard = createLever({ name: 'Sound', on: !sound.isMuted(), onChange: (on, byHand) => { if (byHand) sound.setMuted(!on); } });
   sound.listen(() => heard.set(!sound.isMuted()));
@@ -51,6 +53,7 @@ export function createTheatre({ desk, canvas, still }) {
     get series() { return showing; },
     leave() { inside = false; showing = null; song.leave(); },
     song,
+    machineSwitch: machineSwitch.element,
     /** Runs everywhere, so that the song can fade out after you have left. */
     hum(seconds) { song.step(seconds); },
     turn: (way) => screen.turn(way),

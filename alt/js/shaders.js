@@ -586,7 +586,7 @@ uniform mat4 view, model; out vec3 p, n, own, tone; out vec2 uv; out vec3 lit; f
 void main() { vec4 w = model * vec4(at, 1.); p = w.xyz; own = at; n = mat3(model) * normal; uv = place; tone = tint; lit = baked.xyz; kind = int(stuff + .5); gl_Position = view * w; }`,
 `${BUMP}
 in vec3 p, n, own, tone; in vec2 uv; in vec3 lit; flat in int kind; out vec4 colour;
-uniform vec3 eye, shine[3], lampGlow[3], skyTop, skyLow, sunWay, sunTone; uniform vec4 lampAt[3], opening; uniform sampler2D cloth, photos; uniform float loose, focus, softness, develop, which, openingAt, rainy, time;
+uniform vec3 eye, shine[3], lampGlow[3], skyTop, skyLow, sunWay, sunTone; uniform vec4 lampAt[3], opening; uniform sampler2D cloth, photos; uniform float loose, focus, softness, develop, which, openingAt, rainy, time, thrown, lume, rolled; uniform vec3 paperOld, paperNew;
 vec3 lampSeen(vec3 d, float rough) { // the lamps, as something smooth shows them
   vec3 c = vec3(0.);
   for (int i = 0; i < 3; i++) { vec3 l = lampAt[i].xyz - p; float far = length(l), size = lampAt[i].w / far + rough * .5; float off = acos(clamp(dot(d, l / far), -1., 1.)); c += lampGlow[i] * smoothstep(size * 1.2 + .01, size * .5, off) / (1. + rough * rough * 60.); }
@@ -618,6 +618,12 @@ void main() {
   else if (kind == 26) { // bricks under many coats of paint
     vec2 size = vec2(8.6, 3.), q = uv / size; q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), f = (fract(q) - .5) * size, e = size * .5 - abs(f); float gap = smoothstep(.42, .05, min(e.x, e.y)), own1 = fract(sin(dot(id, vec2(12.9, 78.2))) * 4375.5); vec4 g = texture(cloth, uv * .05);
     body *= (.84 + own1 * .2) * (.8 + .4 * g.r) * (1. - .34 * gap); m = bump(m, p, -gap * .34 + g.a * .12, 1.); }
+  else if (kind == 31) { // what the enlarger throws onto the paper
+    vec2 e = min(uv, 1. - uv); vec3 photo = pow(texture(photos, vec2((clamp(uv.x, .004, .996) + which) / 5., uv.y)).rgb, vec3(2.2)); float l = dot(photo, vec3(.35, .5, .15)); body = vec3(.7, .66, .58); own_ = mix(vec3(l), photo, .3) * vec3(1.15, .8, .5) * 3.4 * thrown * smoothstep(0., .03, min(e.x, e.y)); body *= 1. - thrown; rough = .9; gleam = .2; }
+  else if (kind == 32) own_ = vec3(1., .42, .07) * lume; // paint that shines by itself when it is dark
+  else if (kind == 33 || kind == 34) { // the paper, and the new one that comes down over it
+    float hem = rolled - uv.y; vec4 g = texture(cloth, own.xy * .011 + own.z * .02); body = kind == 34 ? mix(paperOld, paperNew, step(.5, rolled)) : mix(paperOld, paperNew, smoothstep(-.04, .04, hem)); body *= .94 + .12 * g.r; m = bump(m, p, g.g * .3, 1.); rough = .95; gleam = .25;
+    if (kind == 33 && rolled > .5) body *= hem > 0. ? 1. + .16 * smoothstep(.9, 0., hem) : 1. - .5 * exp(hem * .55); }
   else if (kind == 27) { vec4 g = texture(cloth, own.xy * .011 + own.z * .02); body *= .94 + .12 * g.r; m = bump(m, p, g.g * .3, 1.); rough = .95; gleam = .25; }
   if (kind == 25) { // outside the window: the sky of the chosen light, and rain on the glass
     float h = clamp((p.y - opening.z) / (opening.w - opening.z), 0., 1.); vec3 sky = mix(skyLow, skyTop, smoothstep(0., 1.1, h)); float cloud = texture(cloth, vec2(p.z * .006, p.y * .009) + time * .0006).r; sky *= .78 + .5 * cloud;
@@ -637,20 +643,21 @@ void main() {
   colour = vec4(c, softness * abs(1. - focus / length(p - eye)));
 }`];
 /** The room out of focus, as a lens shows what stands behind its subject: every point of light becomes a small round disc. */
-export const ROOM_SOFT = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D picture; uniform float aspect;
+export const ROOM_SOFT = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D picture; uniform float aspect, sharp;
 void main() {
   vec4 here = texture(picture, spot); float r = here.a; vec3 sum = here.rgb; float many = 1.;
+  if (sharp > .5) { colour = vec4(here.rgb, 1.); return; } // stepped back the room is sharp, so nothing has to be gathered
   for (float i = 1.; i < 20.; i++) { float a = i * 2.39996, k = sqrt(i / 19.); vec4 c = texture(picture, spot + vec2(cos(a) / aspect, sin(a)) * k * r); float w = smoothstep(k * r * .6, k * r, c.a + .0002); sum += min(c.rgb, vec3(14.)) * w; many += w; }
   colour = vec4(sum / many, 1.);
 }`];
 /** Behind the camera: the room, and where the table is, the room upside down in its varnish. */
-export const BACKDROP = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D room, cloth; uniform mat4 roomView; uniform vec3 eye, ahead, right, up, board; uniform vec2 open; uniform float lift;
+export const BACKDROP = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D room, cloth; uniform mat4 roomView; uniform vec3 eye, ahead, right, up, board; uniform vec2 open; uniform float lift, blur;
 void main() {
   vec2 q = spot * 2. - 1.; vec3 d = normalize(ahead + right * q.x * open.x + up * q.y * open.y); vec3 c = textureLod(room, spot, 0.).rgb;
   float t = (board.x - eye.y) / d.y; vec3 p = eye + d * t;
   if (d.y < 0. && p.z > board.y && abs(p.x) < board.z) {
     float g = texture(cloth, p.xz * vec2(.05, .9)).r; vec4 w = roomView * vec4(p + vec3(d.x, -d.y, d.z) * 70., 1.); vec2 s = w.xy / w.w * .5 + .5; s.y += (g - .5) * .012;
-    c = vec3(0.); for (float i = -2.; i < 3.; i++) c += textureLod(room, clamp(s + vec2(0., i * .022), .004, .996), 3.4).rgb * .2; c = c / (1. + dot(c, vec3(.12))) * smoothstep(1.5, .7, s.y); // varnish draws what it mirrors out, downwards
+    c = vec3(0.); for (float i = -2.; i < 3.; i++) c += textureLod(room, clamp(s + vec2(0., i * .022), .004, .996), blur).rgb * .2; c = c / (1. + dot(c, vec3(.12))) * smoothstep(1.5, .7, s.y); // varnish draws what it mirrors out, downwards
   }
   colour = vec4(c * lift, 1.);
 }`];

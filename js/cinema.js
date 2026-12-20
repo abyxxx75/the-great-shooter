@@ -3,6 +3,7 @@ import { buildSeats } from './cinema-seats.js';
 import { createScreen, holdOf, STOPS } from './cinema-screen.js';
 import { createSoundtrack } from './cinema-soundtrack.js';
 import { createKnob, createLever, createVolume } from './console.js';
+import { createMachineSwitch } from './machine-switch.js';
 import { drawProjector } from './projector-drawing.js';
 import { REELS } from './reels.js';
 import { sound } from './sound.js';
@@ -36,6 +37,8 @@ function drawVelvet() {
 house.style.setProperty('--velvet', drawVelvet());
 buildSeats(house.querySelector('.seats'));
 house.querySelector('.seats').insertAdjacentHTML('afterend', drawProjector('back'));
+const machineSwitch = createMachineSwitch();
+house.append(machineSwitch.element);
 
 new ResizeObserver(() => {
   const { clientWidth: width, clientHeight: height } = house;
@@ -50,7 +53,7 @@ new ResizeObserver(() => {
 /* ---------- the film ---------- */
 
 const screen = createScreen(canvas, { onPhoto: ({ light }) => house.style.setProperty('--light', light) });
-const soundtrack = createSoundtrack();
+const soundtrack = createSoundtrack(machineSwitch);
 const reels = () => [...house.querySelectorAll('.projector__reel')].flatMap((reel) => reel.getAnimations());
 whileVisible(canvas, (seconds) => {
   screen.step(seconds);
@@ -65,7 +68,7 @@ const speed = createKnob({
   name: 'Speed', value: still ? 0 : PACE, onChange: screen.setPace,
   say: (pace) => (pace > STOPS ? `${Math.round(holdOf(pace))} s a photo` : 'Stopped'),
 });
-const music = createVolume({ name: 'Music', value: 0.6, onChange: soundtrack.setMusic });
+const music = createVolume({ name: 'Music', value: 0.6, keptAs: 'music', onChange: soundtrack.setMusic });
 const colour = createLever({ name: 'Real colour', on: false, onChange: (on) => screen.setFilmLook(!on) });
 // The second lever answers the first: up, everything can be heard.
 const heard = createLever({ name: 'Sound', on: !sound.isMuted(), onChange: (on, byHand) => { if (byHand) sound.setMuted(!on); } });

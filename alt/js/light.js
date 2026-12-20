@@ -1,5 +1,6 @@
 /* The light of the day. The sun stands at an angle on its arc, as in the footer of the 2D site: 165 is Daybreak,
    115 Noon, 65 Water Front and 15 Night. Everything that has a colour asks here what it looks like at that angle. */
+import { wideSky } from '../../js/sun-path.js';
 import { clamp, mix, normal, smooth } from './gl.js';
 
 export const PLACES = [
@@ -41,7 +42,7 @@ const LOOKS = [
 const KEYS = Object.keys(LOOKS[0]);
 
 /** Everything about the light with the sun at `angle`. `reach` and `rise` are how far it travels across and up the sky. */
-export function lightAt(angle, { reach, rise }) {
+export function lightAt(angle, travel) {
   const along = clamp((165 - angle) / 50, 0, 3);
   const before = Math.min(2, Math.floor(along));
   const t = smooth(0, 1, along - before);
@@ -51,15 +52,18 @@ export function lightAt(angle, { reach, rise }) {
     light[key] = Array.isArray(a) ? a.map((v, i) => mix(v, b[i], t)) : mix(a, b, t);
   }
   light.moon = smooth(44, 22, angle);
-  light.sunDir = skyPoint(angle, { reach, rise });
+  light.sunDir = skyPoint(angle, travel);
   // What you see is close to the water, so that it mirrors; the light itself falls from higher at Noon.
   const [x, y, z] = light.sunDir;
   light.keyDir = normal([x * (1.2 - light.height * 0.5), Math.max(light.height, y), z * (light.height > 0.6 ? 0.25 : 0.8)]);
   light.angle = angle;
   return light;
 }
+/** A point of the upright screen's sky, as a direction from the viewer. `wide` is half the width of the view. */
+export const onSky = ({ x, y }, wide) => normal([x * wide, wideSky.sky + y * wide, -1]);
 /** A point on the sun's arc, as a direction from the viewer. */
-export function skyPoint(angle, { reach, rise }, far = 1) {
+export function skyPoint(angle, { reach, rise, upright, wide }, far = 1) {
+  if (upright) return onSky(wideSky.place(angle), wide);
   const a = (angle * Math.PI) / 180;
   const yaw = Math.cos(a) * reach * far;
   const pitch = 0.035 + Math.sin(a) * rise * far;

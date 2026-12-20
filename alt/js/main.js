@@ -13,10 +13,14 @@ import { createFinish, spotOf } from './finish.js';
 import { POSTER } from './fronts.js';
 import { M, add, clamp, createEngine, ease, makeView, mirrorView, mix, mix3, smooth, times } from './gl.js';
 import { createHall, HALL, HOUSE } from './house.js';
-import { lightAt, PLACES, placeAt, skyPoint } from './light.js';
+import { lightAt, onSky, PLACES, placeAt, skyPoint } from './light.js';
+import { isUpright, wideSky } from '../../js/sun-path.js';
 import * as S from './shaders.js';
 import { SCREEN } from './back.js';
 import { createGrips } from './grips.js';
+import { createStep } from './step-back.js';
+import { createRoomSounds } from './room-sounds.js';
+import { createThings } from './things.js';
 import { createLens } from './lens.js';
 import { createPlay } from './play.js';
 import { createCord } from './cord.js';
@@ -70,7 +74,7 @@ async function start() {
   const world = createWorld(engine, cloth, { small });
   counter.to(0.6);
   await Promise.all([document.fonts.load('700 118px Satoshi'), document.fonts.load('500 66px Satoshi'), document.fonts.load('600 14px Manrope')]).catch(() => {});
-  const lens = createLens(engine), room = createRoom(engine, cloth, { still }), studio = createStudio(engine, cloth, world.P, lens, room);
+  const lens = createLens(engine), room = createRoom(engine, cloth, { still, many: (id) => howMany({ id }), sounds: createRoomSounds({ hear: () => (hear && !sound.isMuted() ? hear : null), snap: (...a) => snap(...a), tick: (loud, rate, later) => playClip('click.wav', loud, rate, later) }) }), studio = createStudio(engine, cloth, world.P, lens, room);
   await room.choose([asked.get('room'), lastRoom()].find((wanted) => ROOMS.some(({ id }) => id === wanted)) ?? ROOMS[0].id);
   counter.to(0.8);
   await pause();
@@ -113,9 +117,11 @@ async function start() {
   function parts() {
     $('.ring-names').hidden = at !== 'camera';
     $('.gate').hidden = at !== 'camera';
+    if ($('.room-things')) $('.room-things').hidden = at !== 'camera';
     $('.lake').hidden = at !== 'lake';
     $('.dock').hidden = !(at === 'lake' || at === 'hall' || at === 'enter');
     $('.desk').hidden = at !== 'hall';
+    if (theatre) theatre.machineSwitch.hidden = at !== 'hall';
   }
 
   /* ---------- photographs ---------- */
@@ -311,7 +317,7 @@ async function start() {
     takeOff('flat');
     flight.leave = leave;
   }
-  function land() { flight = null; spin = spinGoal = Math.PI; tilt = tiltGoal = 0; go('lake'); s = goal = 0; speed = 0; $('.gate').classList.remove('is-leaving'); if (!photos.length) rise(0.5); }
+  function land() { flight = null; spin = spinGoal = Math.PI; tilt = tiltGoal = 0; step.reset(); document.body.classList.remove('is-away'); go('lake'); s = goal = 0; speed = 0; $('.gate').classList.remove('is-leaving'); if (!photos.length) rise(0.5); }
   sayQuiet();
   // the sun leads to the same place in 2D, from the camera through its lens
   const flatPage = () => (at === 'lake' ? `${place.id}.html` : at === 'hall' ? `cinema.html?reel=${theatre.series ?? place.id}` : 'index.html');
@@ -348,11 +354,18 @@ async function start() {
   /* ---------- the controls on the back ---------- */
   const play = createPlay();
   const grips = createGrips(play, {
-    gate, before: release.nextSibling, touchAt, ready: () => at === 'camera', dragged: () => dragged, unit: () => ringBox.unit,
+    gate, before: release.nextSibling, touchAt, ready: () => at === 'camera' && !step.away, dragged: () => dragged, unit: () => ringBox.unit,
     press: () => pressShutter(), choose: (way) => choose(beside(way), true), tick, snap,
   });
   let written = null;
   studio.counter.set(howMany(place), true);
+  /** Near the camera, or a step back into the room. */
+  const step = createStep({ main: $('main'), still, ready: () => at === 'camera' && !viewer.isOpen() && !$('.big-ring').open, free: (on) => { dragged = on; if (on) { grip = null; holding = null; spinGoal = settle(spinGoal); document.body.classList.remove('is-dragging'); } } });
+  /** Where a place of the room is in the picture: across, down, how large one unit is there, and how far away. */
+  const inRoom = (p) => { const [x, y, , w] = M.point(room.matrix, p); return w > 1 ? [(x * 0.5 + 0.5) * size.w, (0.5 - y * 0.5) * size.h, size.h / 2 / (w * bench.tan), w] : null; };
+  const things = createThings({ main: $('main'), life: room.life, where: () => room.things(size.aspect), spot: inRoom, still, reach(middle) { step.go(true); step.towards(...step.facing(middle)); } });
+  // the keyboard comes back to the camera: so do you
+  for (const part of [gate, $('.ring-names')]) part.addEventListener('focusin', (event) => { if (step.away && event.target.matches(':focus-visible') && !event.target.matches('.gate__cord, .gate__quiet')) step.go(false); });
   const cord = createCord(room.cord, { gate, before: quietButton, lampOn: () => room.lampOn, snap, still });
 
   // it gets dark for a moment, and you stand in the other room
@@ -370,6 +383,7 @@ async function start() {
   /** The lake as the screen shows it: as wide as the screen needs, and so that it fills your view exactly when you arrive. */
   const live = () => { const aspect = SCREEN.w / SCREEN.h, tan = Math.max(size.tan, (size.tan * size.aspect) / aspect); return { aspect, tan, near: (SCREEN.h * size.tan) / (CAMERA_TAN * tan) }; };
   function takeOff(kind) {
+    step.go(false); // from the room you come to the camera on the way
     const start = kind === 'out' ? Math.PI : stands.spin;
     const end = kind === 'in' ? nearest(Math.PI, start + 0.001) : kind === 'flat' ? nearest(0, start) : TURN;
     const share = Math.abs(end - start) / Math.PI;
@@ -412,6 +426,10 @@ async function start() {
     sky.append(button);
     return button;
   });
+  const skyLine = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  skyLine.setAttribute('class', 'sky__line');
+  skyLine.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+  sky.prepend(skyLine);
   const sunHandle = Object.assign(document.createElement('div'), { className: 'sky__sun', tabIndex: 0 });
   for (const [name, value] of Object.entries({ role: 'slider', 'aria-label': 'The sun', 'aria-valuemin': 0, 'aria-valuemax': 3 })) sunHandle.setAttribute(name, value);
   sunHandle.addEventListener('keydown', (event) => {
@@ -434,6 +452,7 @@ async function start() {
     world.P.beam ??= engine.program('beam', ...S.BEAM);
     hall = createHall(engine, cloth, world.P);
     theatre = createTheatre({ desk: $('.desk'), canvas: $('.film-source'), still });
+    $('.desk').before(theatre.machineSwitch);
   }
   let curtainUp = null;
 
@@ -453,6 +472,7 @@ async function start() {
   let clips = null;
   sound.whenAllowed((audio, out) => {
     hear = { audio, out };
+    for (const id in voices) delete voices[id]; // they belong to an engine that is gone
     clips = Object.fromEntries(['switch.wav', 'click.wav'].map((file) => [file, loadSound(audio, file).catch(() => null)]));
   });
   async function playClip(file, loud, rate = 1, later = 0) {
@@ -470,14 +490,14 @@ async function start() {
   function clack() { playClip('click.wav', 0.5); playClip('switch.wav', 0.5, 1, 0.11); } // the shutter
   const skies = {};
   function stepWeather() {
-    const outside = at === 'lake' || at === 'enter';
+    const outside = at === 'lake' || at === 'enter', window_ = at === 'camera' ? room.outside * 0.8 : 0; // the lake is also heard through the open window of the studio
     for (const one of PLACES) {
-      const near = outside ? smooth(34, 8, Math.abs(angle - one.angle)) : 0;
+      const near = (outside ? 1 : window_) * smooth(34, 8, Math.abs(angle - one.angle));
       if (hear && near > 0.02) voices[one.id] ??= createWeatherSound(hear.audio, hear.out, one.weather);
       if (voices[one.id] && voices[one.id].said !== near.toFixed(2)) { voices[one.id].said = near.toFixed(2); voices[one.id].setVolume(0.52, near); }
       // rain always falls at Water Front; with Orange scale every place has its weather, as on the 2D site
       const level = effects.on('weather') ? 0.8 : one.id === 'waterfront' ? 0.34 : 0;
-      const wanted = viewer.isOpen() ? 0 : near > 0.5 ? level : 0;
+      const wanted = viewer.isOpen() ? 0 : outside && near > 0.5 ? level : 0;
       if (wanted && !skies[one.id]) {
         const sheet = document.createElement('canvas');
         $('.weather').append(sheet);
@@ -494,25 +514,33 @@ async function start() {
   const main = $('main');
   main.addEventListener('pointerdown', (event) => {
     if (event.button || event.target.closest('.desk, .dock, .gate, .door')) return;
-    grip = { id: event.pointerId, x: event.clientX, y: event.clientY, lx: look.x, spin: spinGoal, tilt: tiltGoal, trail: [], goal, angle: angleGoal, sun: event.target === sunHandle || onRing(event), hand: at === 'camera' ? handAngle(event) : null, turned: 0, t: performance.now() };
+    grip = { id: event.pointerId, x: event.clientX, y: event.clientY, lx: look.x, spin: spinGoal, tilt: tiltGoal, trail: [], goal, angle: angleGoal, round: at === 'camera' && step.away ? step.grab() : null, sun: event.target === sunHandle || onRing(event), hand: at === 'camera' ? handAngle(event) : null, turned: 0, t: performance.now() };
     dragged = false;
   });
   /** On the camera the sun can be pulled round the ring. */
   function onRing(event) {
-    const hit = at === 'camera' && facing() > 0.5 && touchAt(event, 1.48);
+    const hit = at === 'camera' && !step.away && facing() > 0.5 && touchAt(event, 1.48);
     return !!hit && Math.hypot(...hit) > 0.7 && Math.hypot(...hit) < RING.outer;
   }
   let ringBox = null;
   addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'touch' || grip) { pointer.x = (event.clientX / size.w) * 2 - 1; pointer.y = (event.clientY / size.h) * 2 - 1; }
-    if (!grip || event.pointerId !== grip.id) { if (event.pointerType === 'mouse') wet(event, 0.5, 60); return; }
+    if (!grip || event.pointerId !== grip.id) {
+      if (event.pointerType === 'mouse') wet(event, 0.5, 60);
+      if (event.pointerType === 'mouse' && at === 'camera') { const own_ = event.target === canvas, mine = own_ && onCamera(event), thing = own_ && !mine ? things.under(event.clientX, event.clientY) : null; canvas.style.cursor = thing || (mine && step.away) ? 'pointer' : ''; things.hover(thing); }
+      return;
+    }
     const dx = event.clientX - grip.x, dy = event.clientY - grip.y;
     if (!dragged && Math.hypot(dx, dy) < 8) return;
     if (!dragged) { dragged = true; grip.across = Math.abs(dx) > Math.abs(dy); try { main.setPointerCapture(grip.id); } catch { /* It has already been let go. */ } document.body.classList.add('is-dragging'); }
     if (grip.sun) {
       if (at === 'camera') { const now = handAngle(event); if (now !== null) { angleGoal = clamp(grip.angle + grip.turned + wrap(now - grip.hand), 15, 165); grip.turned = angleGoal - grip.angle; grip.hand = now; } } // the ring follows the hand, wherever you took it
+      else if (view && size.travel.upright) angleGoal = wideSky.angleAt((event.clientX / size.w) * 2 - 1 - view.ahead[0] / view.ahead[2] / size.travel.wide);
       else if (view) { const yaw = Math.atan(((event.clientX / size.w) * 2 - 1) * size.tan * size.aspect) + Math.atan2(view.ahead[0], -view.ahead[2]); angleGoal = clamp((Math.acos(clamp(yaw / size.travel.reach, -1, 1)) * 180) / Math.PI, 15, 165); }
       holding = true;
+    } else if (grip.round) { // you stand in the room: your head follows the hand
+      step.look(grip.round, dx / size.w, dy / size.h);
+      grip.trail.push([performance.now(), dx / size.w]); if (grip.trail.length > 6) grip.trail.shift();
     } else if (at === 'camera') { // the camera follows the hand, and keeps some of its swing
       hasTurned = true;
       spinGoal = grip.spin + dx / (ringBox.unit * 1.15);
@@ -533,6 +561,11 @@ async function start() {
     grip = null;
     document.body.classList.remove('is-dragging');
     if (holding) { holding = null; choose(placeAt(angleGoal), at === 'camera'); }
+    else if (held.round) {
+      const now = performance.now(), from = held.trail.find(([t]) => now - t < 120), last = held.trail.at(-1);
+      step.letGo(dragged && from && !still() ? clamp(-((last[1] - from[1]) / Math.max(30, now - from[0])) * 120, -0.3, 0.3) : 0);
+      if (!dragged && event.type === 'pointerup') tap(event);
+    }
     else if (dragged && at === 'camera') {
       const now = performance.now(), from = held.trail.find(([t]) => now - t < 120);
       const swung = from && !still() ? ((spinGoal - from[1]) / Math.max(30, now - from[0])) * 420 : 0;
@@ -548,9 +581,19 @@ async function start() {
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, letGo);
   function tap(event) {
     if (event.target !== canvas) return;
-    if (at === 'camera') { const hit = touchAt(event, 1.2); if ((hit && Math.hypot(...hit) < 0.7) || onScreen(event)) pressShutter(); }
+    if (at === 'camera') {
+      const thing = onCamera(event) ? null : things.under(event.clientX, event.clientY);
+      if (thing) { things.touch(thing); return; }
+      if (step.away) { if (onCamera(event)) step.go(false); return; }
+      const hit = touchAt(event, 1.2); if ((hit && Math.hypot(...hit) < 0.7) || onScreen(event)) pressShutter(); }
     if (at === 'lake') wet(event, 1.5, 0);
     if (at === 'hall') theatre.turn(1);
+  }
+  /** Is this on the camera, as it stands in the picture? */
+  function onCamera(event, more = 6) {
+    const spots = [-2.3, 2.3].flatMap((x) => [-1.5, 2.4].flatMap((y) => [-0.8, 1.6].map((z) => inPixels(spotOf(bench, M.point(body, [x, y, z])) ?? [-9, -9]))));
+    const xs = spots.map(([x]) => x), ys = spots.map(([, y]) => y), wide = Math.max(more, (44 - Math.max(...xs) + Math.min(...xs)) / 2), high = Math.max(more, (44 - Math.max(...ys) + Math.min(...ys)) / 2);
+    return event.clientX > Math.min(...xs) - wide && event.clientX < Math.max(...xs) + wide && event.clientY > Math.min(...ys) - high && event.clientY < Math.max(...ys) + high;
   }
   /** A hand on the water leaves rings. */
   let last = { x: 0, y: 0 };
@@ -565,8 +608,11 @@ async function start() {
   }
   let quiet = 0;
   addEventListener('wheel', (event) => {
-    if (at === 'camera') { // two fingers sideways turn the camera too
+    if (at === 'camera') { // up and down leads nearer and back; two fingers sideways turn the camera, or your head
+      if (viewer.isOpen() || $('.big-ring').open) return;
       event.preventDefault();
+      if (event.ctrlKey || Math.abs(event.deltaY) >= Math.abs(event.deltaX)) { step.wheel(event); return; }
+      if (step.away) { step.towards(...((from) => [from.x + clamp(event.deltaX, -120, 120) * 0.0016, from.y])(step.held())); return; }
       if (still() || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       hasTurned = true; spinGoal -= clamp(event.deltaX, -120, 120) * 0.005;
       clearTimeout(quiet); quiet = setTimeout(() => { spinGoal = settle(spinGoal); }, 180);
@@ -587,7 +633,9 @@ async function start() {
     if (event.target.closest?.('.knob')) return;
     if (at === 'camera') {
       const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-      if (way) { event.preventDefault(); turnBy(...way); }
+      if (way) { event.preventDefault(); if (step.away) step.turn(way[0], -way[1]); else turnBy(...way); }
+      const nearer = { '+': true, '=': true, '-': false, _: false, Escape: step.away || null }[event.key];
+      if (nearer !== undefined && nearer !== null) { event.preventDefault(); step.go(!nearer); }
     } else if (at === 'lake') {
       const way = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[event.key];
       if (way) { event.preventDefault(); stepBy(way); }
@@ -608,7 +656,7 @@ async function start() {
     const w = innerWidth, h = innerHeight, aspect = w / h;
     const tan = clamp(0.46 + Math.max(0, 1 - aspect) * 0.26, 0.46, 0.6);
     const half = Math.atan(tan * aspect);
-    Object.assign(size, { w, h, aspect, tan, travel: { reach: Math.min(0.5, half * 0.8), rise: aspect < 0.8 ? 0.36 : 0.3 } });
+    Object.assign(size, { w, h, aspect, tan, travel: { reach: Math.min(0.5, half * 0.8), rise: 0.3, upright: isUpright(w, h), wide: tan * aspect } });
     const most = at === 'hall' ? (small ? 1.8e6 : 4e6) * hallQuality : (small ? 0.9e6 : 1.5e6) * quality;
     const density = Math.min(devicePixelRatio || 1, Math.sqrt(most / (w * h)), at === 'hall' ? 2 : 1.6);
     size.dpr = density;
@@ -700,7 +748,7 @@ async function start() {
   /** The lake as a picture for the screen of the camera. One frame draws what the water mirrors, the next one the rest, so each
       costs half and the saved time goes into sharpness. `free` is 1 before the standing camera and goes to 0 in a flight. */
   function shootLake(where, free) {
-    const unit = finish.stage.height / 2 / (CAMERA_TAN * Math.max(1, bench.eye[2] - SCREEN.z));
+    const unit = finish.stage.height / 2 / (bench.tan * Math.max(1, bench.eye[2] - SCREEN.z));
     const wide = clamp(Math.ceil((SCREEN.w * 2 * unit * 1.25) / 64) * 64, 448, small ? 960 : 1152), high = Math.round(wide * SCREEN.h / SCREEN.w);
     if (at === 'camera' && Math.abs(own.stage.width - wide) > 64) { own.stage.resize(wide, high); own.flat.resize(wide, high); own.long.resize(wide, high); own.mirror.resize(wide * 0.6, high * 0.6); own.ready = false; }
     const { aspect, tan } = live(), { eye, to, tan: seen } = play.look(where, tan, free);
@@ -763,14 +811,14 @@ async function start() {
     const middle = size.aspect < 0.8 ? 0.24 : 0.5; // of the camera with its release
     return { eye: [0, 0.62 + Math.sin(tilt) * far, Math.cos(tilt) * far], to: [0, middle, 0] };
   }
-  const studioView = ({ eye, to }) => makeView(eye, to, CAMERA_TAN, size.aspect, 0.02, 120);
+  const studioView = (stand) => { const { eye, to, tan } = step.view(stand, CAMERA_TAN); return makeView(eye, to, tan, size.aspect, clamp((eye[2] - 2.4) * 0.2, 0.02, 2), 160); };
   /** `looks` is 1 while the screen is a screen and 0 when the lake itself is seen in its place; `round` is for its corners. */
   function drawStudio(through, open = lens.open, looks = 1, round = 1) {
     const value = play.text(), text = `${place.name}/${value}`;
     if (written !== text) { written = text; studio.write(place.name, value); }
-    studio.draw(bench, room.light(light), { time, model: body, spin: Math.atan2(body[8], body[0]), open, pressed, through, pixel: finish.stage.height / 2 / CAMERA_TAN, lift: 1, ring: 1, held: heldFor > 0.3, glow, back: { play, looks, round, lit: 1, picture: own.layered ? own.long : own.flat }, swap });
+    studio.draw(bench, room.light(light), { time, model: body, spin: Math.atan2(body[8], body[0]), open, pressed, through, pixel: finish.stage.height / 2 / bench.tan, lift: 1, ring: 1, held: heldFor > 0.3, glow, back: { play, looks, round, lit: 1, picture: own.layered ? own.long : own.flat }, swap });
   }
-  const shootRoom = () => room.shoot(bench, light, { time, width: finish.stage.width, height: finish.stage.height });
+  const shootRoom = () => room.shoot(bench, light, { time, width: finish.stage.width, height: finish.stage.height, sharp: step.value });
   const wash = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, finish.stage.frame); gl.viewport(0, 0, finish.stage.width, finish.stage.height); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); };
   const FROM = { eye: [0, 3.1, 12.4], to: [0, 1.5, 0] }; // the lake before you walk in, as the screen shows it
   let lookNow = FROM; // how you look at the lake in this moment
@@ -818,7 +866,7 @@ async function start() {
     const spot = (x, y, z) => inPixels(spotOf(bench, M.point(body, [x, y, z])));
     const around = (points) => { const xs = points.map(([x]) => x), ys = points.map(([, y]) => y), x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; };
     const lay_ = (element, { x, y, w, h }) => { put(element, x, y); element.style.width = `${w.toFixed(1)}px`; element.style.height = `${h.toFixed(1)}px`; };
-    const middle = spot(0, 0, 1.48), unit = size.h / 2 / (CAMERA_TAN * (Math.hypot(...bench.eye) - 1.48));
+    const middle = spot(0, 0, 1.48), unit = size.h / 2 / (bench.tan * (Math.hypot(...bench.eye) - 1.48));
     ringBox = { x: middle[0], y: middle[1], unit };
     if (at === 'loading') { counter.lens(ringBox); return; }
     // the names stand on the front: turned away they are out of reach, and the arrows on the screen take their place
@@ -879,7 +927,8 @@ async function start() {
       const tall = size.aspect < 0.8;
       // on a narrow page you stand as near as the ring with the names allows, and before the back as near as its wheel allows
       const behind = Math.cos(spinGoal) < 0, wide = CAMERA_TAN * size.aspect;
-      const near = tall ? Math.max(8.4, behind ? 1.67 / wide + 0.6 : 1.34 / wide + 1.5) : behind ? Math.max(9.2, 2.9 / wide + 0.6) : Math.max(10.6, 3.2 / wide);
+      step.step(seconds, room.id, size.aspect); document.body.classList.toggle('is-away', step.away);
+      const near = tall ? Math.max(9.4, behind ? 1.67 / wide + 0.6 : 1.5 / wide + 1.5) : behind ? Math.max(9.2, 2.9 / wide + 0.6) : Math.max(10.6, 3.2 / wide);
       const sway = still() || touch.matches ? 0 : 1;
       const quick = (speed_) => 1 - Math.exp(-seconds * speed_);
       if (held_) heldFor += seconds;
@@ -902,11 +951,11 @@ async function start() {
         tilt += (tiltGoal - tilt) * (still() ? 1 : quick(pulled ? 22 : 4.2));
         if (!pulled && Math.abs(spin) > TURN) { const whole = Math.trunc(spin / TURN) * TURN; spin -= whole; spinGoal -= whole; }
         // left alone and never turned, it swings a little to the side: it can be turned
-        idle = at === 'camera' && !hasTurned && !grip && !held_ && !near_ && sway ? idle + seconds : 0;
+        idle = at === 'camera' && !hasTurned && !grip && !held_ && !near_ && sway && !step.value ? idle + seconds : 0;
         const moment = (idle - 4) % 11;
         swing = idle > 4 && moment < 3.2 ? 0.56 * Math.sin(ease(moment / 3.2) * Math.PI) : swing * (1 - quick(6));
         stands.sway += (sway - stands.sway) * (still() ? 1 : quick(1.6));
-        stands.spin = spin - swing + (pointer.sx * 0.2 + Math.sin(time * 0.32) * 0.06) * stands.sway * (pulled ? 0.4 : 1);
+        stands.spin = spin - swing + (pointer.sx * 0.2 + Math.sin(time * 0.32) * 0.06) * stands.sway * (1 - step.value) * (pulled ? 0.4 : 1);
         stands.tilt = tilt + (0.05 + pointer.sy * 0.05) * stands.sway;
         body = M.turnY(stands.spin);
         bench = studioView(standAt(studioFar, stands.tilt));
@@ -917,7 +966,8 @@ async function start() {
         finish.stage.open();
         drawStudio(null);
         overCamera();
-        cord.place(at === 'camera' ? room.cord.at(size.aspect) : null, (p) => { const [x, y, , w] = M.point(room.matrix, p); return [(x * 0.5 + 0.5) * size.w, (0.5 - y * 0.5) * size.h, size.h / 2 / (w * CAMERA_TAN)]; });
+        if (at === 'camera') things.place(room.id, size);
+        cord.place(at === 'camera' ? room.cord.at(size.aspect) : null, (p) => { const [x, y, , w] = M.point(room.matrix, p); return [(x * 0.5 + 0.5) * size.w, (0.5 - y * 0.5) * size.h, size.h / 2 / (w * bench.tan)]; });
       }
     } else if (at === 'lake' || at === 'enter') {
       if (at === 'lake') {
@@ -970,6 +1020,9 @@ async function start() {
       film.fill($('.film-source'));
       finish.stage.open();
       hall.draw(view, time, theatre.state, film, seconds);
+      // the button that silences the projector stands beside it
+      const beside = inPixels(spotOf(view, hall.beside));
+      theatre.machineSwitch.style.transform = `translate(${beside[0].toFixed(1)}px, ${beside[1].toFixed(1)}px)`;
       look_.flash = 0.96 * (1 - smooth(0, 1.1, since)) * (still() ? 0 : 1);
       look_.gain = 1; look_.bloom = 0.2; look_.vignette = 0.5;
       dial.show({ angle, place: 'cinema', text: 'Cinema', first: true, last: true });
@@ -985,6 +1038,12 @@ async function start() {
   /** Names, sun, photographs and the door, laid over the picture where they stand in it. */
   function overLake() {
     const near = smooth(1, 0.15, s) * smooth(0.8, 1.6, since);
+    const lined = size.travel.upright && near > 0.02;
+    skyLine.style.opacity = lined ? near : 0;
+    if (lined) {
+      const way = wideSky.line.map((point) => spotOf(view, add(view.eye, times(onSky(point, size.travel.wide), 500)))).filter(Boolean).map((spot) => inPixels(spot).map((v) => v.toFixed(1)).join(' '));
+      skyLine.firstChild.setAttribute('d', way.length ? `M${way.join('L')}` : '');
+    }
     PLACES.forEach((one, i) => {
       const spot = spotOf(view, add(view.eye, times(skyPoint(one.angle, size.travel), 500)));
       skyNames[i].classList.toggle('away', !spot || near < 0.5);
@@ -1045,7 +1104,7 @@ async function start() {
     if (middle < 17.5 && stats.slow < 19 && quality < 0.8 && raised < 2) { raised++; quality *= 1.12; measure(); }
   }
   const stats = { ms: 0, slow: 0, size: '' };
-  window.journey = { stats, get song() { return theatre?.song; }, hold(moment) { held = moment; }, turn(to, up = 0) { hasTurned = true; spinGoal = to; tiltGoal = up; }, get state() { return { at, s, goal, angle, spin, tilt, flight: flight?.kind, place: place.id, photos: photos.length, born: photos.map(({ born }) => born), opened, quality, dim, canoes: world.canoesAt(), glow, play: { zoom: play.zoom.value, time: play.time.value, side: play.screen.side, nod: play.screen.nod, out: play.screen.out, keys: play.keys.map((key) => key.deep), lit: play.keys.map((key) => key.lit), restless: play.restless }, lens: lens.state, counter: studio.counter.value, room: room.state }; }, goTo, travel, enter, set(zoom, time = 2, side = 0, nod = 0) { play.zoom.set(zoom); play.time.set(time); play.tilt(side, nod); grips.say(); } };
+  window.journey = { stats, step, life: room.life, roomThings: () => room.things(size.aspect), get song() { return theatre?.song; }, hold(moment) { held = moment; }, turn(to, up = 0) { hasTurned = true; spinGoal = to; tiltGoal = up; }, get state() { return { at, s, goal, angle, spin, tilt, back: step.value, gaze: step.gaze, flight: flight?.kind, place: place.id, photos: photos.length, born: photos.map(({ born }) => born), opened, quality, dim, canoes: world.canoesAt(), glow, play: { zoom: play.zoom.value, time: play.time.value, side: play.screen.side, nod: play.screen.nod, out: play.screen.out, keys: play.keys.map((key) => key.deep), lit: play.keys.map((key) => key.lit), restless: play.restless }, lens: lens.state, counter: studio.counter.value, room: room.state }; }, goTo, travel, enter, set(zoom, time = 2, side = 0, nod = 0) { play.zoom.set(zoom); play.time.set(time); play.tilt(side, nod); grips.say(); } };
 
   if (asked.has('bench')) window.journey.cost = (many = 40) => { // milliseconds for one whole picture, without waiting for the display
     const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));

@@ -61,7 +61,9 @@ html:not(.has-effects) .dashboard { padding-bottom: 32px; }
 @media (hover: hover) { .tool:hover > svg { color: var(--gd-color-orange-light); } }
 
 /* Play the film slowly, either way. */
-.tool--play { flex: none; display: grid; place-items: center; width: 28px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; }
+.tool--play { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; }
 .tool--play svg { width: 14px; height: 14px; }
+.tool--play::after { content: ""; position: absolute; inset: -4px -4px -4px -12px; } /* a whole finger wide, away from the film */
+.film-nav + .tool--play::after { inset: -4px -12px -4px -4px; }
 /* The last hole of the film develops the whole roll. Nothing shows it but the fireflies (js/fireflies.js). */
 .secret-hole { position: absolute; right: 0; top: calc(-1 * var(--film-edge)); width: 44px; height: calc(var(--film-edge) + 6px); padding: 0; border: 0; background: none; outline: none; }

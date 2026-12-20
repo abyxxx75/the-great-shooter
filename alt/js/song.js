@@ -51,7 +51,8 @@ function createProjector(audio, out) {
   };
 }
 
-export function createSong() {
+/** `quietly` is the button beside the projector (js/machine-switch.js): it silences the machine and not the song. */
+export function createSong(quietly) {
   let machine = null, volume = null;
   const player = new Audio();
   player.loop = true; player.preload = 'none';
@@ -64,7 +65,7 @@ export function createSong() {
       if (player.paused) player.play().catch(() => { /* The browser waits for the first click. */ });
     }
   }
-  sound.whenAllowed((audio, out) => { volume = audio.createGain(); volume.gain.value = 0; volume.connect(out); machine = createProjector(audio, volume); update(); });
+  sound.whenAllowed((audio, out) => { volume = audio.createGain(); volume.gain.value = 0; volume.connect(out); machine = createProjector(audio, quietly.through(audio, volume)); update(); });
   sound.listen(update);
   return {
     get state() { return { playing: !player.paused, at: player.currentTime, volume: player.volume, problem: player.error?.message ?? null }; },

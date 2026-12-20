@@ -73,3 +73,13 @@ html, body.cinema { height: 100%; }
   .desk { align-content: center; gap: 24px 0; padding: 64px 12px 12px; box-shadow: inset 1px 0 0 rgba(255, 214, 168, .4), -16px 0 32px rgba(8, 3, 0, .64); }
 }
 @media (prefers-reduced-motion: reduce) { .curtain, .house__beam, .tin__can { transition: none; } .projector__reel { animation: none; } }
+
+/* The small button beside the projector. The finger gets 44 pixels, the eye a little less. */
+.machine-switch { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: none; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.machine-switch__cap { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; corner-shape: round; color: var(--accent); background: radial-gradient(circle at 40% 30%, #3a1c0a, #0e0500 72%); box-shadow: 0 0 0 2px #d9b48c, 0 0 0 3px #4a2c16, 0 0 0 4px #0a0400, 0 4px 8px rgba(8, 3, 0, .7), inset 0 1px 2px #000; transition: scale .16s var(--gd-ease-s), color var(--gd-duration-base) var(--gd-ease-s), box-shadow var(--gd-duration-base) var(--gd-ease-s); }
+.machine-switch__cap svg { width: 14px; height: 14px; }
+.machine-switch:hover .machine-switch__cap { color: var(--gd-color-orange-light); }
+.machine-switch:active .machine-switch__cap { scale: .9; }
+.machine-switch:focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 0; }
+.house .machine-switch { left: 50%; bottom: 14px; margin-left: 70px; }
+@media (max-width: 900px), (max-height: 560px) { .house .machine-switch { bottom: 8px; margin-left: 48px; } }

@@ -3,6 +3,7 @@
 import { createKnob, createLever, createVolume } from './console.js';
 import { effects, setOrangeScale } from './effects.js';
 import { createSoundButton } from './sound.js';
+import { onReturn, visit } from './visit.js';
 import { createWeather } from './weather.js';
 
 const WEATHER = {
@@ -34,7 +35,13 @@ export function createGalleryConsole({ stage, material, track, games, player }) 
     effects.set('weather', amount > 0);
   } });
 
-  const musicKnob = createVolume({ name: 'Music', value: 0, onChange: track.setMusic });
+  // Off until somebody turns it up, here or in the cinema. It is heard only while the console is out.
+  const musicKnob = createVolume({ name: 'Music', value: 0, onChange(next, byHand) {
+    if (byHand) visit.set('music', next);
+    track.setMusic(next);
+  } });
+  const showMusic = () => musicKnob.set(effects.on('controls') ? visit.get('music') ?? 0 : 0);
+  onReturn(showMusic);
 
   let pace = PACE;
   const speedKnob = player && createKnob({ name: 'Speed', value: 0, say: (value) => (value ? `${Math.round(value * 100)}%` : 'Stopped'), onChange(next, byHand) {
@@ -67,10 +74,11 @@ export function createGalleryConsole({ stage, material, track, games, player }) 
   effects.listen(() => {
     if (effects.on('weather') !== amount > 0) weatherKnob.set(effects.on('weather') ? level : 0);
     if (effects.on('controls')) track.prepareMusic();
-    else musicKnob.set(0); // nothing plays on without its knob
+    showMusic(); // nothing plays on without its knob
     show();
   });
   if (effects.on('controls')) track.prepareMusic();
+  showMusic();
   show();
   return {
     show,

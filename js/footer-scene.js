@@ -3,6 +3,7 @@
    This file draws the sky; js/footer-lake.js draws the hills, the water and the boats in front of it. */
 import { createLake } from './footer-lake.js';
 import { drawFullMoon, drawSunlight } from './sky-lights.js';
+import { isUpright, wideSky } from './sun-path.js';
 
 const STATIONS = [165, 115, 65, 15]; // degrees along the arc, left to right
 const radians = (degrees) => (degrees * Math.PI) / 180;
@@ -24,7 +25,8 @@ export function createFooterScene(footer) {
   let last = 0;
   let time = 0;
 
-  const place = (degrees) => ({
+  const onSky = ({ x, y }) => ({ x: size.centre * (1 + x), y: size.horizon - (wideSky.above + y) * size.centre });
+  const place = (degrees) => (size.upright ? onSky(wideSky.place(degrees)) : {
     x: size.centre + Math.cos(radians(degrees)) * size.reach,
     y: size.horizon - Math.sin(radians(degrees)) * size.rise,
   });
@@ -34,7 +36,7 @@ export function createFooterScene(footer) {
     const width = footer.clientWidth;
     const height = footer.clientHeight;
     const horizon = Math.round(height * 0.62);
-    size = { width, height, horizon, centre: width / 2, reach: Math.min(width / 2 - 52, 560), rise: horizon - 80 };
+    size = { width, height, horizon, centre: width / 2, reach: Math.min(width / 2 - 52, 560), rise: horizon - 80, upright: isUpright(width, height) };
     canvas.width = Math.round(width * density);
     const tall = lake ? horizon + 2 : height; // the lake covers everything below
     canvas.style.height = `${tall}px`;
@@ -102,7 +104,11 @@ export function createFooterScene(footer) {
     context.lineWidth = 1;
     context.setLineDash([4, 8]);
     context.beginPath();
-    context.ellipse(centre, horizon, size.reach, size.rise, 0, Math.PI, Math.PI * 2);
+    if (size.upright) {
+      context.strokeStyle = 'rgba(255,226,196,.34)';
+      context.lineWidth = 1.2;
+      wideSky.line.map(onSky).forEach(({ x, y }) => context.lineTo(x, y));
+    } else context.ellipse(centre, horizon, size.reach, size.rise, 0, Math.PI, Math.PI * 2);
     context.stroke();
     context.setLineDash([]);
 

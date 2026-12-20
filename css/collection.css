@@ -53,16 +53,17 @@ html:has(.collection-page) { scroll-behavior: auto; }
 .dashboard :is(.dashboard__start, .dashboard__end) { display: flex; align-items: center; gap: 8px; }
 .dashboard__end { justify-content: flex-end; }
 .dashboard__film { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.film-nav { --holes: 5px; position: relative; flex: 1; min-width: 0; height: 36px; border-radius: 6px; overflow: hidden; }
-.film-nav__frames { display: flex; gap: 1px; height: 100%; }
-.film-nav__frames img { flex: 1 1 0; width: 0; min-width: 0; height: 100%; object-fit: cover; border-radius: 2px; opacity: .56; transition: opacity var(--gd-duration-base) var(--gd-ease-s), filter var(--gd-duration-slow) var(--gd-ease-s); }
+/* The small film runs under a gate that stands still (js/film-strip.js). Its ends fade, because it has none. */
+.film-nav { --holes: 5px; position: relative; flex: 1; min-width: 0; height: 44px; overflow: hidden; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; background-position-x: var(--run, 0px); -webkit-mask: linear-gradient(90deg, transparent, #000 10% 90%, transparent); mask: linear-gradient(90deg, transparent, #000 10% 90%, transparent); }
+.film-nav.is-pulled { cursor: grabbing; }
+.film-nav::after { content: ""; position: absolute; left: 50%; top: 2px; width: 48px; height: 40px; margin-left: -24px; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; }
+.film-nav:has(:focus-visible)::after { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px #ffecdc; }
+.film-nav__frames img { position: absolute; left: 50%; top: var(--holes); width: 44px; height: calc(100% - 2 * var(--holes)); margin-left: -22px; object-fit: cover; border-radius: 2px; opacity: .56; transition: opacity var(--gd-duration-base) var(--gd-ease-s), filter var(--gd-duration-slow) var(--gd-ease-s); }
 .film-nav__frames img.is-here { opacity: 1; }
-/* The slider's handle is the gate: it covers exactly the part of the film now on screen. */
-.film-nav__range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; -webkit-appearance: none; background: none; touch-action: pan-y; }
-.film-nav__range::-webkit-slider-runnable-track { height: 36px; }
-.film-nav__range::-webkit-slider-thumb { -webkit-appearance: none; width: var(--gate, 24px); height: 30px; margin-top: 3px; border: 0; border-radius: 4px; background: none; box-shadow: inset 0 0 0 2px var(--accent); }
-.film-nav__range::-moz-range-thumb { width: var(--gate, 24px); height: 30px; border: 0; border-radius: 4px; background: none; box-shadow: inset 0 0 0 2px var(--accent); }
-.collection-gallery__viewport { cursor: grab; user-select: none; -webkit-user-select: none; }
+@media (hover: hover) { .film-nav__frames img:hover { opacity: 1; } }
+/* For keyboards and screen readers only: a hand takes the film itself. */
+.film-nav__range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.collection-gallery__viewport { cursor: pointer; user-select: none; -webkit-user-select: none; }
 .collection-run.is-pinned .collection-gallery__viewport { touch-action: pan-y pinch-zoom; }
 .collection-gallery__viewport.is-dragging { cursor: grabbing; }
 .collection-next { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px var(--pad); text-align: center; }

@@ -192,5 +192,7 @@ export function createHall(engine, cloth, programs) {
       gl.depthMask(true); gl.disable(gl.BLEND);
     },
     card,
+    /** Beside the projector, at the height of its body. */
+    beside: [spot[0] + 0.56 * SCALE, spot[1] + 0.2 * SCALE, spot[2] + 0.28 * SCALE],
   };
 }

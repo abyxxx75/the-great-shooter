@@ -26,6 +26,7 @@ const LINES = [
 ];
 const HEAD = 0.713; // where the standing figure is in the photograph, from its top
 const FEET = 0.94;
+const CLOSER = 1.3; // how much wider than an upright screen the photograph ends
 const SCATTER = 0.3; // how far the colours reach past the photograph's sides while it comes closer, in its widths
 
 const SCENE = `
@@ -143,14 +144,16 @@ function start() {
   const now = { step: ENTERS, pace: 0, become: 0, stir: 0, time: 0, along: 0 };
 
   /** The frame stands a little lower than the screen while the walk goes on, and then comes closer until the
-      photograph is exactly as wide as the screen. He stands with room above his head and rock under his feet, and
-      the photograph always reaches the foot of the screen. */
-  function layFrame(grown) {
-    const tall = size.width / RATIO;
+      photograph is as wide as the screen. An upright screen is narrow: there it comes closer still, to the side of the
+      photograph where he stands, or the view would step back from him. He stands with room above his head and rock
+      under his feet, and the photograph always reaches the foot of the screen. */
+  function layFrame(grown, upright) {
+    const tall = (size.width / RATIO) * (1 + CLOSER * upright);
     const end = Math.max(size.height - tall, Math.min(size.height * 0.28 - tall * HEAD, size.height * 0.92 - tall * FEET));
     const height = size.height * 0.92 * (1 - grown) + tall * grown;
     const width = height * RATIO;
-    return [(size.width - width) / 2, size.height * 0.04 * (1 - grown) + end * grown, width, height];
+    const side = mix((size.width - width) / 2, size.width * 0.14, grown * upright); // with room at his back
+    return [side, size.height * 0.04 * (1 - grown) + end * grown, width, height];
   }
   /** The middle of him on the screen and his height there: the same numbers as in the shader. */
   function findWalker([left, top, width, height]) {
@@ -160,6 +163,7 @@ function start() {
     const his = tall(now.step);
     return [left + (0.7 + 1.4 * (his - 0.72) + aside) * width, top + (0.92 - his / 2) * height, his * height];
   }
+  const mix = (from, to, share) => from + (to - from) * share;
   const ease = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
 
   new ResizeObserver(() => {
@@ -194,12 +198,11 @@ function start() {
       spot[speed] += (clamp((spot[at] - before) / seconds / 12, -60, 60) - spot[speed]) * Math.min(1, seconds * 5);
     }
     const grown = ease(clamp(now.become / 0.56));
-    const frame = layFrame(grown);
-    const walker = findWalker(frame);
-    // An upright screen is narrower than the film. Once he has come to its middle, the view goes along with him,
-    // and when it comes closer for the photograph it keeps a little room at his side.
+    // An upright screen is narrower than the film. Once he has come to its middle, the view goes along with him.
     const upright = clamp((0.75 - size.width / size.height) / 0.15);
-    const follow = (Math.max(0, size.width / 2 - walker[0]) * (1 - grown) + size.width * 0.08 * grown) * upright;
+    const frame = layFrame(grown, upright);
+    const walker = findWalker(frame);
+    const follow = Math.max(0, size.width / 2 - walker[0]) * (1 - grown) * upright;
     frame[0] += follow;
     walker[0] += follow;
     grains.draw({

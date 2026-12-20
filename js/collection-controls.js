@@ -1,21 +1,22 @@
-/* Dragging the photographs sideways moves the film. */
-export function createGalleryControls({ viewport, reduced, getState, seek, startPhotoPress }) {
+/* Dragging the photographs sideways moves the film, and a press on one of them brings it up. */
+export function createGalleryControls({ viewport, reduced, getState, seek, startPhotoPress, onPress, onLetGo }) {
   let drag = null;
   let suppressClick = false;
 
   function endDrag() {
     if (!drag) return;
-    const id = drag.id;
-    suppressClick = drag.active;
+    const { id, active } = drag;
+    suppressClick = active;
     drag = null;
     viewport.classList.remove('is-dragging');
     if (viewport.hasPointerCapture(id)) viewport.releasePointerCapture(id);
+    if (active) onLetGo();
   }
   viewport.addEventListener('dragstart', event => event.preventDefault());
   viewport.addEventListener('pointerdown', event => {
     if (drag || event.button !== 0) return;
     suppressClick = false;
-    if (startPhotoPress(event)) return;
+    if (startPhotoPress(event)) { suppressClick = true; return; } // it develops a negative
     if (!event.isPrimary) return;
     const state = getState();
     if (event.pointerType === 'touch' && !state.pinned) return;
@@ -41,7 +42,7 @@ export function createGalleryControls({ viewport, reduced, getState, seek, start
     if (drag?.id === event.pointerId) endDrag();
   }));
   viewport.addEventListener('click', event => {
-    if (!suppressClick) return;
+    if (!suppressClick) { onPress(event); return; }
     event.preventDefault();
     event.stopPropagation();
     suppressClick = false;

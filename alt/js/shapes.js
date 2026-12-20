@@ -2,7 +2,7 @@
    made of (the numbers are explained in shaders.js), and `at(matrix, build)` puts a piece somewhere. */
 import { M, add, cross, normal, sub, times } from './gl.js';
 
-export const STUFF = { plaster: 0, wood: 1, metal: 2, black: 3, leather: 4, velvet: 5, lamp: 6, window: 7, glass: 8, stone: 9, bark: 10, names: 11, logo: 12, paint: 13, floor: 14, screen: 15, gloss: 17, rubber: 18, satin: 19, marks: 20, print: 22, water: 23, tile: 24, pane: 25, brick: 26, paper: 27, clear: 28, drum: 29, filters: 30 };
+export const STUFF = { plaster: 0, wood: 1, metal: 2, black: 3, leather: 4, velvet: 5, lamp: 6, window: 7, glass: 8, stone: 9, bark: 10, names: 11, logo: 12, paint: 13, floor: 14, screen: 15, gloss: 17, rubber: 18, satin: 19, marks: 20, print: 22, water: 23, tile: 24, pane: 25, brick: 26, paper: 27, clear: 28, drum: 29, filters: 30, cast: 31, lume: 32, roll: 33, spool: 34 };
 
 export class Mesh {
   numbers = [];

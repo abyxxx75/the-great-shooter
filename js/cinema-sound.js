@@ -34,6 +34,16 @@ function motor(audio) {
   return loop.buffer;
 }
 
+const begun = new Map(); // when each piece began, and in which engine
+/** From the start, or where it was if only the engine is new (js/sound.js). */
+function placeOf(series, audio, seconds) {
+  const now = performance.now() / 1000;
+  const before = begun.get(series);
+  const place = before && before.audio !== audio ? (now - before.at) % seconds : 0;
+  begun.set(series, { audio, at: now - place });
+  return place;
+}
+
 export function createRecord(audio, out) {
   let on = false;
   let heard = 0;
@@ -51,7 +61,7 @@ export function createRecord(audio, out) {
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(MUSIC * heard, audio.currentTime, 0.6); // it comes in softly
     source.connect(gain).connect(out);
-    source.start();
+    source.start(0, placeOf(wanted, audio, piece.duration));
     music = { source, gain };
   }
   function stopMusic(slowly) {
@@ -81,13 +91,14 @@ export function createRecord(audio, out) {
   };
 }
 
-export function createCinemaSound(audio, out, series) {
+/** `machine` is where the projector alone plays, so that it can be silenced without the music. */
+export function createCinemaSound(audio, out, series, machine = out) {
   const record = createRecord(audio, out);
   record.choose(series);
   record.set(1);
-  const film = playLoop(audio, out, clatter(audio), [['highpass', 240], ['lowpass', 3000]]);
-  const whirr = playLoop(audio, out, makeNoise(audio, 4), [['bandpass', 1100, 0.6]]);
-  const hum = playLoop(audio, out, motor(audio), []);
+  const film = playLoop(audio, machine, clatter(audio), [['highpass', 240], ['lowpass', 3000]]);
+  const whirr = playLoop(audio, machine, makeNoise(audio, 4), [['bandpass', 1100, 0.6]]);
+  const hum = playLoop(audio, machine, motor(audio), []);
   hum.gain.gain.value = 0.03;
   let ran = 0;
   return {

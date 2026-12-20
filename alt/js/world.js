@@ -239,6 +239,7 @@ export function createWorld(engine, cloth, { small }) {
   let arcFor = '';
   let arc = null;
   function layArc(travel) {
+    if (travel.upright) { arc = null; arcFor = ''; return; } // main.js draws the line of an upright screen, as fine as the one of the 2D footer
     const key = `${travel.reach.toFixed(3)} ${travel.rise.toFixed(3)}`;
     if (key === arcFor) return;
     arcFor = key;

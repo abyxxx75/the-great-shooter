@@ -9,6 +9,9 @@ const WHITE = [0.62, 0.55, 0.46], STEEL = [0.6, 0.55, 0.48], DARK = [0.03, 0.026
 const OPEN = { z: [-104, -60], y: [-13, 50] }; // the opening of the window in the left wall
 const PAPER = { x: 4, w: 66, z: -113, y: 33, r: 2.1 };
 const SOFT = { at: [37, 12.5, -76], turn: -1.02, w: 17, h: 23 };
+const PANE = (OPEN.z[1] - OPEN.z[0] - 1.2) / 3, ROW = (OPEN.y[1] - OPEN.y[0] - 1) / 5;
+/** The part of the window that opens: it hangs at its far side, in the middle column, two panes high. */
+export const SASH = { x: LEFT - 3.5, y: OPEN.y[0] + ROW * 2, z: OPEN.z[0] + 0.6 + PANE, w: PANE, h: ROW * 2 };
 const SPOT = { at: [-31.8, 0.6, -90], yaw: Math.PI - 1.02, pitch: -0.3 };
 
 export const photoStudio = {
@@ -42,12 +45,15 @@ export const photoStudio = {
     mesh.as('wood', [0.2, 0.1, 0.045]); block(mesh, [LEFT - 1.8, y0 - 1, (z0 + z1) / 2], [8, 1.2, z1 - z0 + 3], 4);
     mesh.as('paint', [0.07, 0.055, 0.045]);
     for (let i = 0; i <= 3; i++) block(mesh, [LEFT - 4.2, y0, mix(z0 + 0.6, z1 - 0.6, i / 3)], [1.2, y1 - y0, i % 3 ? 0.8 : 1.3], 4);
-    for (let i = 0; i <= 5; i++) block(mesh, [LEFT - 4.2, mix(y0, y1 - 1, i / 5), (z0 + z1) / 2], [1.1, i % 5 ? 0.8 : 1.2, z1 - z0], 4);
+    for (let i = 0; i <= 5; i++) {
+      const y = y0 + ROW * i, bar = (z, d) => block(mesh, [LEFT - 4.2, y, z], [1.1, i % 5 ? 0.8 : 1.2, d], 4);
+      if (i === 3) { bar(z0 + PANE / 2, PANE); bar(z1 - PANE / 2, PANE); } else bar((z0 + z1) / 2, z1 - z0); // the sash has this one in itself
+    }
     mesh.as('floor', [0.19, 0.1, 0.05]); panel(mesh, [LEFT, GROUND, NEAR], [RIGHT - LEFT, 0, 0], [0, 0, BACK - NEAR], 34, 44);
 
     // the paper: down from its roll, through a soft bend, and over the floor towards you
     const bend = 20, down = PAPER.y - PAPER.r - (GROUND + 0.3) - bend, round = bend * Math.PI / 2, over = 34, long = down + round + over;
-    mesh.as('paper', [0.45, 0.28, 0.16]);
+    mesh.as('roll', [0.45, 0.28, 0.16]);
     mesh.sheet(34, 60, (c, r) => {
       const s = (r / 60) * long, x = (c / 34 - 0.5) * PAPER.w, wave = 0.16 * Math.sin(x * 0.42 + 1) * smooth(26, 0, s); // it hangs a little uneven near the roll
       let y = PAPER.y - s, z = PAPER.z + PAPER.r, n = [-0.067 * Math.cos(x * 0.42 + 1) * smooth(26, 0, s), 0, 1];
@@ -55,7 +61,7 @@ export const photoStudio = {
       return [[PAPER.x + x, y, z + wave], normal(n), c / 34, s];
     });
     const across = (from, to, y, z, r, around = 18, steps = 18) => mesh.tube(Array.from({ length: steps + 1 }, (_, i) => [mix(from, to, i / steps), y, z]), Array(steps + 1).fill(r), around);
-    across(PAPER.x - PAPER.w / 2, PAPER.x + PAPER.w / 2, PAPER.y, PAPER.z, PAPER.r);
+    mesh.as('spool'); across(PAPER.x - PAPER.w / 2, PAPER.x + PAPER.w / 2, PAPER.y, PAPER.z, PAPER.r);
     mesh.as('metal', STEEL); across(PAPER.x - PAPER.w / 2 - 5, PAPER.x + PAPER.w / 2 + 5, PAPER.y, PAPER.z, 0.62, 12);
     const stand = (x, z, top, spread = 9, turn = 0.4) => {
       mesh.as('metal', STEEL); mesh.tube([[x, GROUND + 5, z], [x, (GROUND + top) / 2, z]], [0.62, 0.62], 10); mesh.tube([[x, (GROUND + top) / 2, z], [x, top, z]], [0.44, 0.44], 10);
@@ -89,17 +95,20 @@ export const photoStudio = {
     return mesh;
   },
 
+  /** What answers a touch: the middle of each, how wide and how high. */
+  things: [['spot', SPOT.at, 10, 10], ['flash', SOFT.at, 14, 24], ['window', [LEFT - 2, 24, -82], 17, 50], ['paper', [PAPER.x, 8, PAPER.z + 4], 54, 46]],
+  long: PAPER.y - PAPER.r - (GROUND + 0.3) - 20 + 10 * Math.PI + 34, // of the paper, from its roll to its end on the floor
   narrow: { view: { wide: 1.9, up: 0.31 } },
   wide: { view: { wide: 1, up: 0 } },
   focus: 46, softness: 0.0044,
   /** Daylight in the colours of the chosen light, and the lamps: calm by day, the only light at night. `pop` is the flash. */
-  shine(light, pop) {
+  shine(light, pop, { spot: lit, flash }) {
     const soft = light.sun.map((v, i) => v * 0.3 + light.glow[i] * 0.18 + light.middle[i] * 0.3), dark = light.moon, k = mix(0.62, 0.2, dark);
-    const lamp = mix(0.28, 0.62, dark) + pop * 2.4, spot = mix(0.85, 1.5, dark) + pop * 2;
+    const lamp = mix(0.28, 0.62, dark) + (pop + flash) * 2.4, spot = mix(0.85, 1.5, dark) * lit + pop * 2;
     return [soft.map((v) => v * k), [1.5 * lamp, 1.12 * lamp, 0.74 * lamp], [1.9 * spot, 1.02 * spot, 0.4 * spot]];
   },
-  glow(light, pop) {
-    const dark = light.moon, lamp = mix(1.15, 1.7, dark) + pop * 16, spot = 8 + pop * 14;
+  glow(light, pop, { spot: lit, flash }) {
+    const dark = light.moon, lamp = mix(1.15, 1.7, dark) + (pop + flash) * 16, spot = 0.05 + 7.95 * lit + pop * 14;
     return [[0, 0, 0], [1.1 * lamp, 0.74 * lamp, 0.42 * lamp], [1.4 * spot, 0.84 * spot, 0.36 * spot]];
   },
   /** Where the sun stands outside the window: low in the morning, high at noon, and behind clouds where it rains. */

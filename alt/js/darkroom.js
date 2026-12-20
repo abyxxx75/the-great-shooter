@@ -36,6 +36,7 @@ export const darkroom = {
     { layer: 0, corner: [-24, 62, 6], across: [26, 0, 0], up: [0, 0, 20], power: 0.05 }, // a second one, above and behind you
     { layer: 1, corner: [20.5, 12.4, -54], across: [7, 0, 0], up: [0, 0, 7], power: 1 }, // the lamp with the cord, shining down
     { layer: 1, corner: [-20, 66, -20], across: [40, 0, 0], up: [0, 0, 30], power: 0.05 },
+    { layer: 2, corner: [33.4, -0.4, -71.6], across: [3.2, 0, 0], up: [0, 0, 3.2], power: 1 }, // the enlarger, through its lens onto the paper
   ],
   build() {
     const mesh = new Mesh();
@@ -88,11 +89,12 @@ export const darkroom = {
     mesh.as('metal', STEEL); turned(mesh, [E[0], -5.4, E[2] + 4], [[3.96, 12.1], [3.96, 12.6]], { around: 32, soft: false });
     mesh.as('black', DARK); turned(mesh, [E[0], -5.4, E[2] + 4], [[1.7, 6.6], [2.1, 7], [1.8, 7.5], [2.4, 8], [2, 8.5], [2.7, 9], [2.3, 9.5], [3, 10], [2.6, 10.5], [3.4, 11.2]], { around: 28, soft: false });
     mesh.as('metal', STEEL); turned(mesh, [E[0], -5.4, E[2] + 4], [[0.9, 5.2], [1.3, 5.2], [1.3, 6.6], [1.8, 6.6]], { around: 28, soft: false });
+    mesh.as('lamp', [0, 0, 1]); turned(mesh, [E[0], -5.4, E[2] + 4], [[1.34, 5.2], [1.34, 5.75]], { around: 24, soft: false }); // its light shows at the rim of the lens
     // boxes of paper, and the clock of the enlarger
     mesh.as('paper', [0.5, 0.17, 0.03]); block(mesh, [17.6, BENCH, -76], [10.4, 1.5, 8.4], 3); mesh.as('paper', [0.12, 0.075, 0.045]); block(mesh, [18.2, BENCH + 1.5, -76.4], [10.4, 1.3, 8.4], 3);
     mesh.as('paint', [0.13, 0.105, 0.085]); block(mesh, [51.4, BENCH, -75], [7.6, 7.8, 4], 3);
     mesh.as('paper', WHITE); mesh.at(M.move(51.4, BENCH + 4, -72.96), (m) => m.lathe([[0, 0.06], [2.9, 0.06]], { around: 30 }));
-    mesh.as('black', DARK); for (const [a, l] of [[0.6, 2.3], [2.5, 1.5]]) mesh.at(M.all(M.move(51.4, BENCH + 4, -72.8), M.turnZ(a)), (m) => m.quad([-0.14, -0.3, 0], [0.14, -0.3, 0], [0.07, l, 0], [-0.07, l, 0]));
+    mesh.as('lume', DARK);
     for (let i = 0; i < 12; i++) mesh.at(M.all(M.move(51.4, BENCH + 4, -72.85), M.turnZ((i / 12) * Math.PI * 2)), (m) => m.quad([-0.07, 2.2, 0], [0.07, 2.2, 0], [0.07, 2.65, 0], [-0.07, 2.65, 0]));
     return mesh;
   },
@@ -101,6 +103,9 @@ export const darkroom = {
   line: { z: -44, from: [-40, 16.4], to: [40, 15.4], sag: 3.8 },
   print: { w: 5.7, h: 7.6 },
   safe: [SAFE.x, SAFE.y, SAFE.z],
+  /** What answers a touch and stands still: the middle of each, how wide and how high. */
+  things: [['enlarger', [35, 6, -71], 13, 29], ['clock', [51.4, -1.6, -73], 8.4, 8.6], ['safelight', [SAFE.x, SAFE.y, SAFE.z], 10.6, 8.6]],
+  clock: [51.4, BENCH + 4, -72.78], cast: [35, BENCH + 1.4, -70], rim: [35, -0.1, -70],
   hang: [-23.8, -7.4, 7.4, 14.2, 34], // where the prints hang, on a wide page
   lamp: { at: [24, 12.2, -50.5], cord: 8.2, beside: [3.4, 2] }, // the rim of its shade, how far the cord hangs below it, and where beside its middle
   /** On a narrow page the camera fills the width: what is above it comes nearer together. */
@@ -108,14 +113,16 @@ export const darkroom = {
   wide: { view: { wide: 1, up: 0 } },
   focus: 34, softness: 0.0052,
   /** The colours of the lights: the safelight, and the lamp. `on` is how far the lamp is switched on. */
-  shine(light, on) {
-    return [[2.7 * (1 - on * 0.82), 0.7 * (1 - on * 0.82), 0.035 * (1 - on * 0.82)], [2.5 * on, 1.5 * on, 0.74 * on], [0, 0, 0]];
+  shine(light, on, { safe, enlarger }) {
+    const k = (1 - on * 0.82) * (0.035 + 0.965 * safe);
+    return [[2.7 * k, 0.7 * k, 0.035 * k], [2.5 * on, 1.5 * on, 0.74 * on], [3 * enlarger, 1.9 * enlarger, 0.95 * enlarger]];
   },
-  glow: (light, on) => [[2.9 * (1 - on * 0.5), 0.4 * (1 - on * 0.5), 0.006], [7 * on, 3.5 * on, 1.2 * on], [0, 0, 0]],
+  glow: (light, on, { safe, enlarger }) => [[2.9 * (1 - on * 0.5) * safe + 0.1 * (1 - safe), 0.4 * (1 - on * 0.5) * safe + 0.026 * (1 - safe), 0.006 * safe], [7 * on, 3.5 * on, 1.2 * on], [6 * enlarger, 3.7 * enlarger, 1.7 * enlarger]],
   /** The camera stands in the same light. */
-  camera(light, on) {
-    const warm = (c, k) => { const l = c[0] * 0.3 + c[1] * 0.56 + c[2] * 0.14; return mix3(c, [l * 1.75, l * 0.78, l * 0.24], k); };
+  camera(light, on, { safe }) {
+    const lit = 0.34 + 0.66 * Math.max(safe, on); // without any lamp it is only a shape with a small light on top
+    const warm = (c, k) => { const l = c[0] * 0.3 + c[1] * 0.56 + c[2] * 0.14; return mix3(c, [l * 1.75, l * 0.78, l * 0.24], k).map((v) => v * lit); };
     const k = 0.5 - on * 0.36;
-    return { ...light, sun: warm(light.sun, k), glow: warm(light.glow, k), behind: [0.62 * (1 - on) + 0.55 * on, 0.16 * (1 - on) + 0.36 * on, 0.014 * (1 - on) + 0.2 * on] };
+    return { ...light, sun: warm(light.sun, k), glow: warm(light.glow, k), behind: [0.62 * (1 - on) + 0.55 * on, 0.16 * (1 - on) + 0.36 * on, 0.014 * (1 - on) + 0.2 * on].map((v) => v * lit) };
   },
 };

@@ -128,7 +128,7 @@ body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; tra
 .desk.is-low { translate: 0 110%; }
 @media (max-height: 560px) and (orientation: landscape) { .desk { left: auto; top: 0; width: 328px; box-sizing: border-box; } .desk.is-low { translate: 110% 0; } [data-at="hall"] .dock { right: 328px; } [data-at="hall"] .sun-switch { right: 344px; } }
 
-@media (max-width: 480px) { .sky__name { font-size: 12px; line-height: 16px; } .sky__name span { padding: 4px 8px; } .gate { gap: 8px; } .gate .gd-button { padding-inline: 16px; } }
+@media (max-width: 480px) { .ring-names button { width: 88px; margin-left: -44px; } .sky__name { font-size: 12px; line-height: 16px; } .sky__name span { padding: 4px 8px; } .gate { gap: 8px; } .gate .gd-button { padding-inline: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; } .desk, .mini { transition: none; } }
 
 /* ---------- at the picture house: the gallery before and the gallery after ---------- */
@@ -139,3 +139,17 @@ body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; tra
 .way-on:is(:hover, :focus-visible) span { background: rgba(44, 16, 0, .88); }
 body:has(dialog[open]) .way-on { opacity: 0; }
 @media (max-height: 560px) and (orientation: landscape) { body:has(.lake .door:not(.away)) .dock__where { visibility: hidden; } }
+
+/* ---------- in the hall: the button beside the projector ---------- */
+.machine-switch { position: fixed; left: -22px; top: -22px; z-index: 9; transition: opacity .28s var(--gd-ease-s); }
+body:has(dialog[open]) .machine-switch { opacity: 0; }
+.sky .sky__line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: #ffe9cf; stroke-opacity: .51; stroke-width: 1.2; stroke-dasharray: 4 8; stroke-linecap: round; }
+
+/* ---------- a step back into the room ---------- */
+/* The camera is small then: one press on it brings you near again, so what lies on it lets the hand through. */
+.is-away :is(.gate__go, .gate__way, .gate__play, .room-swap, .ring-names button) { pointer-events: none !important; }
+.is-away .gate__focus { display: none; }
+
+/* ---------- what stands in the room and answers a touch ---------- */
+/* The hand goes to the picture itself; these are for the keyboard and for screen readers, and show where it is. */
+.room-things button { position: fixed; left: 0; top: 0; padding: 0; border: 0; border-radius: 12px; background: none; pointer-events: none; }

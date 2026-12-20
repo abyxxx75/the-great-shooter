@@ -1,4 +1,4 @@
-/* Lets the film run slowly by itself, backwards or forwards. It eases in and out,
+/* Lets the film run slowly by itself, backwards or forwards, round and round. It eases in and out,
    waits while a hand is on the film, and carries on from wherever the visitor leaves it. */
 const SPEED = 160; // pixels a second with the knob all the way up; half way it is a quarter of that
 const WAIT = 800; // how long it rests after a visitor moves the film
@@ -7,7 +7,7 @@ const BACK = icon('M17.6 5.4v13.2c0 .9-1 1.4-1.7.9L6.2 12.9a1.1 1.1 0 0 1 0-1.8l
 const FORWARD = icon('M6.4 5.4v13.2c0 .9 1 1.4 1.7.9l9.7-6.6a1.1 1.1 0 0 0 0-1.8L8.1 4.5c-.7-.5-1.7 0-1.7.9Z', 'is-off');
 const PAUSE = icon('M7.5 5A1.5 1.5 0 0 1 9 6.5v11a1.5 1.5 0 0 1-3 0v-11A1.5 1.5 0 0 1 7.5 5Zm9 0A1.5 1.5 0 0 1 18 6.5v11a1.5 1.5 0 0 1-3 0v-11A1.5 1.5 0 0 1 16.5 5Z', 'is-on');
 
-/** `onPlay(direction)` is called when the film starts or stops: -1, 0 or 1. `moveTo(x)` places the film at an exact position; `moveTo(null)` gives it back to the page's own scroll. */
+/** `onPlay(direction)` is called when the film starts or stops: -1, 0 or 1. `moveTo(x)` places the film at an exact position; `moveTo(null)` lets go of it. */
 export function createFilmPlayer({ holder, viewport, getState, moveTo, onPlay }) {
   let direction = 0;
   let pace = 0;
@@ -31,11 +31,6 @@ export function createFilmPlayer({ holder, viewport, getState, moveTo, onPlay })
   holder.append(buttons[1][1]);
 
   function play(next) {
-    if (next) {
-      // At the end of the film, playing on starts again from the other end.
-      const { x: here, travel } = getState();
-      if (next > 0 ? here >= travel - 1 : here <= 1) { x = next > 0 ? 0 : travel; moveTo(x); }
-    }
     restUntil = 0;
     setDirection(next);
   }
@@ -58,17 +53,16 @@ export function createFilmPlayer({ holder, viewport, getState, moveTo, onPlay })
   function tick(now) {
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const { x: here, travel, scrolled } = getState();
-    if (x !== null && Math.abs(scrolled - x) > 2) rest(); // the visitor scrolled
-    else if (scrolled < -2 || scrolled > travel + 2) { letGo(); setDirection(0); } // they left the gallery
+    const { x: here, loop, pulled, away } = getState();
+    if (x !== null && pulled) rest(); // the visitor scrolled
+    else if (away) { letGo(); setDirection(0); } // they left the gallery
     else {
       const target = held || now < restUntil ? 0 : direction * pace ** 2 * SPEED;
       velocity += (target - velocity) * Math.min(1, seconds * 2.4);
-      if (!target && Math.abs(velocity) < 1) letGo();
+      if (!target && Math.abs(velocity) < 4) letGo();
       else {
-        x = Math.max(0, Math.min(travel, (x ?? here) + velocity * seconds));
+        x = ((x ?? here) + velocity * seconds + loop) % loop;
         moveTo(x);
-        if (x === (velocity > 0 ? travel : 0)) { letGo(); setDirection(0); }
       }
     }
     frame = direction || velocity ? requestAnimationFrame(tick) : 0;

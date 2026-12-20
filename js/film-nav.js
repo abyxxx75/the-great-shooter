@@ -3,6 +3,7 @@
    film comes out. The long middle does nothing, so it never comes out by accident.
    Computers get five tall frames across the screen, phones get the reel. */
 import { createFilmReel } from './film-reel.js';
+import { createSunSwitch } from './sun-switch.js';
 
 (() => {
   const frames = [
@@ -15,15 +16,18 @@ import { createFilmReel } from './film-reel.js';
   const file = location.pathname.split('/').pop() || 'index.html';
   const page = file.endsWith('.html') ? file : `${file}.html`;
   const svg = (path) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
-  const CUBE = svg('M8 .8 14.2 4 8 7.2 1.8 4 8 .8ZM1.2 5.2l6.2 3.2v6.8l-6.2-3.2V5.2Zm13.6 0v6.8l-6.2 3.2V8.400l6.2-3.2Z');
+
+  // a series opens its own light on the lake of the 3D site, every other page opens the camera
+  const series = page.replace('.html', '');
+  const deep = page !== 'index.html' && frames.some(({ href }) => href === page) ? `?at=lake&light=${series}` : '';
 
   const CROSS = svg('M4.3 2.9 8 6.6l3.7-3.7 1.4 1.4L9.400 8l3.7 3.7-1.4 1.4L8 9.400l-3.7 3.7-1.4-1.4L6.6 8 2.9 4.3Z').replace('<path', '<path stroke="currentColor" stroke-width=".8" stroke-linejoin="round"');
 
   const bar = document.createElement('header');
   bar.className = 'top-bar';
   bar.innerHTML = `
-    <a class="top-bar__logo" href="index.html" aria-label="The Great Shooter, home"><svg aria-hidden="true"><use href="#tgs-logo"></use></svg></a>
-    <a class="top-bar__mode gd-button gd-glass" href="alt/${page}" aria-label="3D version">${CUBE}<span>3D</span></a>`;
+    <a class="top-bar__logo" href="index.html" aria-label="The Great Shooter, home"><svg aria-hidden="true"><use href="#tgs-logo"></use></svg></a>`;
+  bar.append(createSunSwitch({ deep: false, where: () => `alt/index.html${deep}` }));
 
   const here = frames.findIndex(({ href }) => href === page);
   const menu = document.createElement('div');
@@ -166,10 +170,6 @@ import { createFilmReel } from './film-reel.js';
   if (document.documentElement.classList.contains('intro-pending')) document.addEventListener('tgs:intro-ready', peek, { once: true });
   else peek();
 
-  bar.querySelector('.top-bar__mode').addEventListener('click', () => {
-    try { localStorage.setItem('tgs-ui', 'alt'); } catch {}
-  });
-
   // The gallery keeps its own clear band under the bar, so the shade is only for running content.
   const gallery = document.querySelector('.collection-gallery');
   const opening = document.querySelector('.hero, .collection-hero-stage');
@@ -178,7 +178,7 @@ import { createFilmReel } from './film-reel.js';
   function shade() {
     const box = gallery?.getBoundingClientRect();
     const overGallery = box && box.top <= 1 && box.bottom > 80;
-    // The footer has the large logo, so the small one steps aside, and its sky needs no shade.
+    // The footer has the large logo, so the small one and the sun step aside, and its sky needs no shade.
     const atFooter = footer.getBoundingClientRect().top < innerHeight * 0.4;
     bar.classList.toggle('is-at-footer', atFooter);
     bar.classList.toggle('is-over', !atFooter && !overGallery && (caption?.getBoundingClientRect().top ?? opening.getBoundingClientRect().bottom) < 80);

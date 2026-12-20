@@ -13,6 +13,10 @@
   try {
     if (sessionStorage.getItem(SESSION_KEY)) return;
   } catch { /* Storage can be unavailable in private browsing. */ }
+  if (window.tgsSun?.arrived) { // you come out of the light of the 3D site: that is the opening
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* It plays next time. */ }
+    return;
+  }
   if (!('HTMLDialogElement' in window)) return;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

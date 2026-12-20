@@ -1,0 +1,141 @@
+/* The journey: what lies over the 3D view. Colours, type, glass and buttons come from The Great Designer system. */
+:root {
+  --accent: var(--gd-color-orange); --ink: var(--gd-color-ink); --ink-soft: var(--gd-color-ink-muted);
+  --font-sans: var(--gd-font-body); --pad: clamp(16px, 3vw, 40px);
+  --foot: calc(16px + env(safe-area-inset-bottom));
+}
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--gd-color-ground-deep); color: var(--ink); overscroll-behavior: none; }
+body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+@media (hover: hover) and (pointer: fine) { body, body * { cursor: url('../../assets/logo/shooter-pointer.svg') 16 16, auto !important; } }
+.unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+.view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.weather, .weather canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.film-source { position: fixed; left: -2000px; top: 0; width: 720px; height: 900px; }
+.no-view { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; background: var(--gd-color-ground-deep); }
+.no-view a { color: var(--gd-color-orange-light); }
+:focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 4px; }
+
+/* ---------- the count, and the two targets that become the lens ---------- */
+.count { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; background: transparent; pointer-events: none; }
+.count::before { content: ""; position: absolute; inset: 0; background: var(--gd-color-ground-deep); transition: opacity .9s var(--gd-ease-s); }
+.count.is-marks::before { opacity: 0; }
+.count__number { position: relative; font: 700 clamp(96px, 22vw, 208px)/1 var(--gd-font-display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; color: var(--ink); transition: opacity .32s var(--gd-ease-s); }
+.count.is-marks .count__number { opacity: 0; }
+.count__marks { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--accent); opacity: 0; transition: opacity .32s var(--gd-ease-s); }
+.count.is-marks .count__marks { opacity: 1; }
+.count.is-gone .count__marks { opacity: 0; transition-duration: .6s; }
+
+/* ---------- the camera ---------- */
+.ring-names button { position: absolute; left: 0; top: 0; width: 104px; height: 56px; margin: -28px 0 0 -52px; border: 0; border-radius: 16px; background: none; color: transparent; font-size: 12px; touch-action: none; will-change: transform; }
+.gate { position: fixed; left: 0; right: 0; bottom: calc(var(--foot) + 12px); display: flex; justify-content: center; gap: 12px; padding: 0 16px; transition: opacity var(--gd-duration-slow, .48s) var(--gd-ease-s); }
+.gate > * { white-space: nowrap; }
+.gate .gd-button, .door.gd-button { border-radius: 999px; corner-shape: round; padding-inline: 24px; }
+/* The sun and the sound stand at the top, on one line, where the top bar of the 2D site has them. */
+.sun-switch, .gate .gate__quiet { position: fixed; top: calc(8px + env(safe-area-inset-top)); z-index: 20; }
+.sun-switch { right: calc(clamp(20px, 3vw, 40px) + env(safe-area-inset-right)); }
+.gate .gate__quiet { left: calc(clamp(20px, 3vw, 40px) + env(safe-area-inset-left)); width: 44px; height: 44px; padding: 0; }
+.gate__quiet svg { width: 20px; height: 20px; color: var(--accent); }
+:is([data-at="loading"], [data-at="flight"], [data-at="enter"]) .sun-switch { opacity: 0; visibility: hidden; pointer-events: none; }
+/* The button itself is drawn on the camera. This lies over it and takes the hand, the keys and the screen reader. */
+.gate .gate__go { position: fixed; left: 0; top: 0; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; will-change: transform; }
+/* The two keys, the ring, the wheel and the screen on its back, in the same way. */
+.gate .gate__way { position: fixed; left: 0; top: 0; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; touch-action: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.gate .gate__play { position: fixed; left: 0; top: 0; border-radius: 16px; cursor: grab; touch-action: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.gate .gate__play:active { cursor: grabbing; }
+.gate .gate__cord { position: fixed; left: 0; top: 0; padding: 0; border: 0; border-radius: 16px; background: none; cursor: grab; touch-action: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.gate .gate__cord:active { cursor: grabbing; }
+/* The way to the other room: the icon is drawn in the round window of the camera, this only takes the hand. */
+.room-swap { position: fixed; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.room-swap.away { visibility: hidden; }
+.gate .gate__play--zoom { border-radius: 50%; corner-shape: round; }
+.ring-names.away { visibility: hidden; }
+.gate__glow { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 132, 20, .62), rgba(237, 100, 0, .22) 42%, rgba(237, 100, 0, 0)); will-change: transform, opacity; }
+.gate__focus { position: fixed; left: 0; top: 0; pointer-events: none; fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; scale: 1.24; transition: opacity .2s var(--gd-ease-s), scale .36s var(--gd-ease-s); }
+.gate__focus .dot { fill: var(--accent); stroke: none; }
+.gate.is-held .gate__focus { opacity: 1; scale: 1; }
+@media (prefers-reduced-motion: reduce) { .gate__focus { scale: 1; } }
+.is-leaving { opacity: 0; pointer-events: none; }
+
+/* ---------- the lake ---------- */
+.sky > * { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .48s var(--gd-ease-s); }
+.sky__name { height: 44px; min-width: 44px; padding: 0; border: 0; background: none; color: #fff; font: 600 14px/20px var(--font-sans); white-space: nowrap; border-radius: 22px; }
+.sky__name span { display: block; translate: 0 34px; padding: 4px 12px; border-radius: 14px; corner-shape: round; background: rgba(30, 11, 0, .56); transition: background .28s var(--gd-ease-s), color .28s var(--gd-ease-s); }
+.sky__name:hover span { background: rgba(44, 16, 0, .8); }
+.sky__name[aria-current] span { color: var(--gd-color-orange-light); }
+.sky__sun { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; corner-shape: round; touch-action: none; }
+.prints { list-style: none; margin: 0; padding: 0; }
+.prints button { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; border-radius: 4px; touch-action: none; transform-origin: 0 0; }
+.prints button:focus-visible { outline-width: 3px; }
+.prints .is-past { opacity: 0; pointer-events: none; }
+.door { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .28s var(--gd-ease-s); }
+.away { opacity: 0 !important; pointer-events: none !important; }
+
+/* ---------- the small ring that stays in reach ---------- */
+.dock { position: fixed; left: 0; right: 0; bottom: var(--foot); z-index: 20; display: grid; justify-items: center; gap: 10px; pointer-events: none; }
+.dock > * { pointer-events: auto; }
+.dock__where { margin: 0; padding: 4px 12px; border-radius: 14px; corner-shape: round; background: rgba(30, 11, 0, .56); text-align: center; font: 600 14px/20px var(--font-sans); color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; }
+.dock__row { display: flex; align-items: center; gap: 12px; }
+.dock .gd-button { corner-shape: round; flex: none; width: 44px; height: 44px; padding: 0; --gd-color-glass: rgba(30, 11, 0, .5); --gd-color-glass-hover: rgba(44, 16, 0, .72); }
+.dock .gd-button svg { width: 18px; height: 18px; }
+.dock .orange-scale { font-size: 0; }
+.dock .orange-scale svg { margin: 0; }
+.dock .gd-button-main.orange-scale { background: rgba(30, 11, 0, .5); color: var(--accent); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 0 0 1px var(--gd-color-line); }
+.dock .gd-button:disabled { opacity: .36; }
+.mini { position: relative; flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; color: #fff;
+  background: radial-gradient(circle at 40% 32%, #3a1a08, #0c0400 66%) 50% / 36px 36px no-repeat, conic-gradient(from 40deg, #e0bd96, #5a371c, #e0bd96 25%, #5a371c 40%, #e0bd96 52%, #5a371c 66%, #e0bd96 78%, #5a371c 90%, #e0bd96);
+  box-shadow: 0 0 0 1px #0a0400, inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 3px rgba(14, 5, 0, .7), 0 8px 20px rgba(8, 3, 0, .6); transition: scale .28s var(--gd-ease-s); }
+.mini::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; corner-shape: round; background: #110700; box-shadow: inset 0 2px 4px #000, 0 1px 0 rgba(255, 226, 190, .3); }
+.mini::after { content: ""; position: absolute; inset: 18px; border-radius: 50%; corner-shape: round; background: radial-gradient(circle at 36% 28%, rgba(255, 220, 180, .75), transparent 26%), radial-gradient(circle at 62% 70%, rgba(237, 128, 0, .7), transparent 46%), radial-gradient(circle, #2a1206, #0a0300); box-shadow: 0 0 0 1px rgba(255, 220, 180, .26); }
+.mini:hover { scale: 1.06; }
+.mini__sun { position: absolute; left: 50%; top: 50%; z-index: 1; width: 8px; height: 8px; margin: -4px; border-radius: 50%; corner-shape: round; background: #ffdca8; box-shadow: 0 0 0 2px rgba(237, 128, 0, .56), 0 0 10px 3px rgba(237, 128, 0, .72); }
+/* In the cinema the console has the foot of the room, so the ring waits at the top. */
+[data-at="hall"] .dock { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }
+[data-at="hall"] .dock :is(.dock__where, .dock__row > :not(.mini)) { display: none; }
+[data-at="hall"] .mini { scale: .8; }
+
+/* ---------- the ring, opened ---------- */
+.big-ring { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff; overflow: hidden; }
+.big-ring[open] { display: grid; place-items: center; }
+.big-ring::backdrop { background: rgba(14, 5, 0, .5); }
+.big-ring > svg { width: min(92vw, 72dvh, 520px); height: auto; overflow: visible; display: block; animation: ring-open .48s var(--gd-ease-s); }
+.big-ring.is-closing > svg { animation: ring-open .28s var(--gd-ease-s) reverse both; }
+@keyframes ring-open { from { scale: .16; translate: 0 38dvh; opacity: 0; } 40% { opacity: 1; } }
+.big-ring a { color: inherit; outline: none; }
+.big-ring .sector { fill: transparent; }
+.big-ring a:is(:hover, :focus-visible) .sector { fill: rgba(237, 128, 0, .22); }
+.big-ring a:focus-visible .sector { stroke: var(--gd-color-orange-light); stroke-width: 2; }
+.big-ring text { font: 700 21px var(--gd-font-display); fill: #f3e2cf; }
+.big-ring [aria-current] text { fill: #ffba7b; }
+.big-ring .bead { transition: rotate .48s var(--gd-ease-s); transform-origin: 250px 250px; }
+.big-ring__shut { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 56px; height: 56px; padding: 0; border-radius: 50%; corner-shape: round; }
+.big-ring__shut svg { width: 20px; height: 20px; }
+/* While the ring or a photograph is open, the controls underneath step aside. */
+body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; transition: opacity .28s var(--gd-ease-s); }
+
+/* ---------- a photograph, whole ---------- */
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff; overflow: hidden; touch-action: none; }
+.viewer::backdrop { background: rgba(14, 5, 0, .36); }
+.viewer__frame { position: absolute; left: 50%; top: calc((100dvh - 76px) / 2); display: block; translate: -50% -50%; border-radius: 4px; background: #1a0a02 center / 100% 100%; box-shadow: 0 24px 80px rgba(8, 3, 0, .6); object-fit: contain; max-width: none; }
+.viewer__bar { position: absolute; left: 0; right: 0; bottom: var(--foot); display: flex; justify-content: center; align-items: center; gap: 12px; }
+.viewer__bar .gd-button { corner-shape: round; border-radius: 50%; width: 44px; height: 44px; padding: 0; --gd-color-glass: rgba(30, 11, 0, .5); }
+.viewer__bar svg { width: 18px; height: 18px; }
+.viewer__count { min-width: 84px; margin: 0; text-align: center; font: 600 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px rgba(14, 5, 0, .8); }
+
+/* ---------- the console in the hall ---------- */
+.desk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; transition: translate .9s var(--gd-ease-s); }
+.desk.is-low { translate: 0 110%; }
+@media (max-height: 560px) and (orientation: landscape) { .desk { left: auto; top: 0; width: 328px; box-sizing: border-box; } .desk.is-low { translate: 110% 0; } [data-at="hall"] .dock { right: 328px; } [data-at="hall"] .sun-switch { right: 344px; } }
+
+@media (max-width: 480px) { .sky__name { font-size: 12px; line-height: 16px; } .sky__name span { padding: 4px 8px; } .gate { gap: 8px; } .gate .gd-button { padding-inline: 16px; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; } .desk, .mini { transition: none; } }
+
+/* ---------- at the picture house: the gallery before and the gallery after ---------- */
+.way-on { position: absolute; left: 0; top: 0; display: grid; align-content: end; justify-items: center; padding: 0; border: 0; background: none; border-radius: 12px; will-change: transform; transition: opacity .28s var(--gd-ease-s); }
+.way-on span { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; corner-shape: round; background: rgba(30, 11, 0, .64); color: #fff; font: 600 14px/20px var(--font-sans); white-space: nowrap; transition: background .28s var(--gd-ease-s); }
+.way-on b { font-weight: 600; }
+.way-on svg { width: 16px; height: 16px; fill: none; stroke: var(--gd-color-orange-light); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.way-on:is(:hover, :focus-visible) span { background: rgba(44, 16, 0, .88); }
+body:has(dialog[open]) .way-on { opacity: 0; }
+@media (max-height: 560px) and (orientation: landscape) { body:has(.lake .door:not(.away)) .dock__where { visibility: hidden; } }

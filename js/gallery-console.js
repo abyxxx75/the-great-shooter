@@ -1,7 +1,7 @@
 /* The old console under a gallery's film, the same one as in the cinema: real colour, speed, music and the weather of
    the series. Next to the film are the way into the cinema (js/games.js) and the sound button for everything. */
 import { createKnob, createLever, createVolume } from './console.js';
-import { effects } from './effects.js';
+import { effects, setOrangeScale } from './effects.js';
 import { createSoundButton } from './sound.js';
 import { createWeather } from './weather.js';
 
@@ -50,6 +50,18 @@ export function createGalleryConsole({ stage, material, track, games, player }) 
   const mute = createSoundButton({ className: 'tool', hasSound: track.hasSound, wake: () => effects.set('weather', true) });
   track.listen(mute.show);
   stage.querySelector('.dashboard__end').append(mute.element);
+
+  // Put away, the console is a closed drawer under the film. Its handle brings out the whole of Orange scale.
+  const drawer = Object.assign(document.createElement('button'), { type: 'button', className: 'drawer' });
+  drawer.setAttribute('aria-label', 'Open the console');
+  drawer.addEventListener('click', () => {
+    const dashboard = stage.querySelector('.dashboard');
+    dashboard.classList.add('is-rising');
+    dashboard.addEventListener('animationend', () => dashboard.classList.remove('is-rising'), { once: true });
+    setOrangeScale(true);
+    desk.querySelector('button, [tabindex]')?.focus({ preventScroll: true, focusVisible: false });
+  });
+  stage.querySelector('.dashboard').append(drawer);
 
   const show = () => lever?.set(games.isNatural());
   effects.listen(() => {

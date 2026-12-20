@@ -69,6 +69,9 @@ const draw = (inside) => `<svg viewBox="0 0 24 24" fill="currentColor" stroke="n
 const ON = draw(`${SPEAKER}<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/>`);
 const OFF = draw(`<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${SPEAKER}<path d="m16.4 9.8 4.4 4.4m0-4.4-4.4 4.4"/></g>`);
 
+/** The speaker, with its waves or crossed out. */
+export const speaker = (on) => (on ? ON : OFF);
+
 /** The sound button: one press and you hear it, one press and you don't. In a gallery, `hasSound()` says whether anything
     there is turned up, and `wake()` turns it up. */
 export function createSoundButton({ className, hasSound = () => true, wake = () => {} }) {
@@ -80,7 +83,7 @@ export function createSoundButton({ className, hasSound = () => true, wake = () 
     const next = isHeard() && hasSound();
     if (next === on) return;
     on = next;
-    button.innerHTML = on ? ON : OFF;
+    button.innerHTML = speaker(on);
     button.title = on ? 'Mute' : 'Turn sound on';
     button.setAttribute('aria-pressed', String(on));
   }

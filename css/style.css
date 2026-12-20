@@ -103,7 +103,7 @@ button{ cursor:pointer; }
 .top-bar{
   position:fixed; inset:0 0 auto; z-index:calc(var(--gd-layer-bar) + 1);
   display:flex; align-items:center; justify-content:space-between; min-height:var(--bar-height);
-  padding:12px var(--pad); pointer-events:none;
+  padding:8px var(--pad); pointer-events:none;
 }
 .top-bar > *{ pointer-events:auto; }
 .top-bar__logo{ display:block; border-radius:8px; }
@@ -137,10 +137,8 @@ body:has(> .film-menu) > .top-bar{ left:var(--film-margin); }
 .film-menu.is-open .film-menu__film{ visibility:visible; transform:none; transition-delay:0s; }
 .film-menu__roll a:focus-visible{ outline:none; }
 .film-menu__reel{ display:none; }
-/* The cross takes the place of the 3D button while the menu is open. */
+/* The cross takes the place of the sun while the menu is open. */
 .film-menu__close{ position:absolute; z-index:1; top:calc(12px - var(--bar-height)); right:var(--pad); }
-.top-bar__mode{ transition:opacity var(--gd-duration-base) var(--gd-ease-s); }
-body:has(> .film-menu.is-open) > .top-bar .top-bar__mode{ opacity:0; visibility:hidden; pointer-events:none; }
 /* The logo stays sharp above the film. */
 .top-bar{ z-index:calc(var(--gd-layer-bar) + 3); }
 body:has(> .film-menu.is-open) > .top-bar::before{ opacity:0; }

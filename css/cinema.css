@@ -4,7 +4,7 @@ html, body.cinema { height: 100%; }
 .cinema__bar { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 var(--pad); pointer-events: none; }
 .cinema__bar > * { pointer-events: auto; }
 .cinema__logo svg { display: block; width: 80px; height: 36px; }
-.cinema__tools { display: flex; gap: 8px; }
+.cinema__tools { display: flex; align-items: center; gap: 8px; }
 .cinema__tools svg { width: 16px; height: 16px; color: var(--accent); }
 .cinema__title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 .cinema__empty { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: var(--gd-color-ground-deep); text-align: center; }

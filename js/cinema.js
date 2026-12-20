@@ -6,6 +6,7 @@ import { createKnob, createLever, createVolume } from './console.js';
 import { drawProjector } from './projector-drawing.js';
 import { REELS } from './reels.js';
 import { sound } from './sound.js';
+import { createSunSwitch } from './sun-switch.js';
 import { visit } from './visit.js';
 import { whileVisible } from './while-visible.js';
 
@@ -116,6 +117,7 @@ function leave() {
   else location.href = 'index.html';
 }
 document.querySelector('.cinema__back').addEventListener('click', leave);
+document.querySelector('.cinema__tools').prepend(createSunSwitch({ deep: false, where: () => `alt/index.html?at=cinema&light=${showing}` }));
 
 let paceBefore = PACE;
 window.addEventListener('keydown', (event) => {

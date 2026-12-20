@@ -70,3 +70,8 @@ html.intro-pending { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .film-intro { transition-duration: var(--duration-short); }
 }
+
+/* The fireflies lead to what is hidden (js/fireflies.js): light over everything, and the glow of the first one on the page. */
+.fireflies, .fireflies-lamp { position: fixed; pointer-events: none; z-index: calc(var(--gd-layer-bar) + 4); }
+.fireflies { left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; }
+.fireflies-lamp { left: -200px; top: -200px; width: 400px; height: 400px; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255, 214, 150, .9), rgba(255, 170, 70, .4) 40%, transparent); mix-blend-mode: soft-light; will-change: transform, opacity; }

@@ -13,6 +13,8 @@ import { createFinish, spotOf } from './finish.js';
 import { POSTER } from './fronts.js';
 import { M, add, clamp, createEngine, ease, makeView, mirrorView, mix, mix3, smooth, times } from './gl.js';
 import { createHall, HALL, HOUSE } from './house.js';
+import { PLATE } from './house-life.js';
+import { createOpening } from './opening.js';
 import { lightAt, onSky, PLACES, placeAt, skyPoint } from './light.js';
 import { isUpright, wideSky } from '../../js/sun-path.js';
 import * as S from './shaders.js';
@@ -39,22 +41,20 @@ const touch = matchMedia('(hover: none)');
 const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 const canvas = $('.view');
 const engine = createEngine(canvas);
-const COUNT = 86; // the photographs of The Great Shooter
 
 /* The five photographs of Water Front that only the first 3D site shows. With them there are 86, as the count says. */
 const ONLY_HERE = { waterfront: ['waterfront-05.jpg', 'waterfront-19.jpg', 'waterfront-21.jpg', 'waterfront-22.jpg', 'waterfront-27.jpg'] };
 const SOON = 8, PAST = 2.6, KEEP = 12; // how many stops ahead a photograph rises, behind you sinks, and is put away
 const SHAPES = { 'daybreak-02.jpg': 1600 / 1200, 'daybreak-03.jpg': 1600 / 843, 'noon-05.jpg': 1600 / 786, 'noon-22.jpg': 16 / 9, 'noon-23.jpg': 16 / 9, 'night-02.jpg': 4 / 3, 'night-04.jpg': 4 / 3, 'waterfront-20.jpg': 1284 / 2278 };
 
-if (!engine) { $('.no-view').hidden = false; $('.count').remove(); } else start().catch((problem) => { console.error(problem); $('.no-view').hidden = false; $('.count')?.remove(); });
+if (!engine) { $('.no-view').hidden = false; $('.opening').remove(); } else start().catch((problem) => { console.error(problem); $('.no-view').hidden = false; $('.opening')?.remove(); });
 
 async function start() {
   const { gl } = engine;
   const small = Math.min(innerWidth, innerHeight) < 600;
-  const counter = createCount();
   createSpotlight();
 
-  /* ---------- building the place, piece by piece, so that the count can run ---------- */
+  /* ---------- building the place, piece by piece, behind the shut blades ---------- */
   const cloth = engine.target({ format: gl.RGBA8, repeat: true, mips: true });
   const waves = engine.target({ format: gl.RGBA16F, repeat: true, mips: true });
   for (const [target, source, side] of [[cloth, S.CLOTH, 512], [waves, S.WAVES, 512]]) {
@@ -66,17 +66,14 @@ async function start() {
     gl.bindTexture(gl.TEXTURE_2D, target.texture);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
-  counter.to(0.2);
+  const opening = createOpening({ engine, cloth, canvas });
   await pause();
   const finish = createFinish(engine, canvas, cloth);
-  counter.to(0.3);
   await pause();
   const world = createWorld(engine, cloth, { small });
-  counter.to(0.6);
   await Promise.all([document.fonts.load('700 118px Satoshi'), document.fonts.load('500 66px Satoshi'), document.fonts.load('600 14px Manrope')]).catch(() => {});
   const lens = createLens(engine), room = createRoom(engine, cloth, { still, many: (id) => howMany({ id }), sounds: createRoomSounds({ hear: () => (hear && !sound.isMuted() ? hear : null), snap: (...a) => snap(...a), tick: (loud, rate, later) => playClip('click.wav', loud, rate, later) }) }), studio = createStudio(engine, cloth, world.P, lens, room);
   await room.choose([asked.get('room'), lastRoom()].find((wanted) => ROOMS.some(({ id }) => id === wanted)) ?? ROOMS[0].id);
-  counter.to(0.8);
   await pause();
   const face = engine.picture(null); // the full moon of the 2D site, drawn once with js/sky-lights.js and kept as a picture
   { const moon = new Image(); moon.src = 'alt/moon.png'; moon.decode().then(() => face.fill(moon)).catch(() => {}); }
@@ -441,9 +438,11 @@ async function start() {
   sky.append(sunHandle);
 
   /* ---------- the ring at the foot ---------- */
-  const dial = createDial({ dock: $('.dock'), dialog: $('.big-ring'), onGo: goTo, onStep: (way) => { if (way > 0 && Math.round(goal) >= house()) enter(); else stepBy(way); } });
+  const dial = createDial({ engine, cloth, solid: world.P.solid, canvas, still, sounds: { notch: () => notch(), tick: () => tick(), press: () => snap(true) }, dock: $('.dock'), dialog: $('.big-ring'), onGo: goTo, onStep: (way) => { if (way > 0 && Math.round(goal) >= house()) enter(); else stepBy(way); } });
   const door = $('.door');
   door.addEventListener('click', () => enter());
+  for (const [type, on] of [['pointerenter', true], ['focus', true], ['pointerleave', false], ['blur', false]]) door.addEventListener(type, () => { world.life.pressing.near = on; });
+  for (const type of ['pointerdown', 'pointerup', 'pointerleave', 'pointercancel', 'keydown', 'keyup', 'blur']) door.addEventListener(type, () => { const down = type === 'pointerdown' || type === 'keydown'; if (down !== world.life.pressing.door) { world.life.pressing.door = down; if (down) snap(true); } });
 
   /* ---------- the cinema ---------- */
   let theatre = null;
@@ -714,9 +713,9 @@ async function start() {
   let postered = null;
   const waysOn = [-1, 1].map((way, i) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'way-on away' });
-    button.innerHTML = way < 0 ? `<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.4 5.4 8l4.600 4.600"/></svg><b></b></span>` : `<span><b></b><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.4 10.600 8 6 12.600"/></svg></span>`;
     button.addEventListener('click', () => { if (!dragged) choose(beside(way)); });
-    for (const [type, on] of [['pointerenter', true], ['focus', true], ['pointerleave', false], ['blur', false]]) button.addEventListener(type, () => { postered = on ? i : null; });
+    for (const [type, on] of [['pointerenter', true], ['focus', true], ['pointerleave', false], ['blur', false]]) button.addEventListener(type, () => { postered = on ? i : null; world.life.pressing.over[i] = on; });
+    for (const type of ['pointerdown', 'pointerup', 'pointerleave', 'pointercancel', 'keydown', 'keyup', 'blur']) button.addEventListener(type, () => { const down = type === 'pointerdown' || type === 'keydown'; if (down !== world.life.pressing.plates[i]) { world.life.pressing.plates[i] = down; if (down) snap(true); } });
     $('.lake').append(button);
     return button;
   });
@@ -740,7 +739,7 @@ async function start() {
     only(onto?.pane, finish.stage);
     world.draw(view, light, scene);
     world.water(view, light, scene, finish.mirror, [finish.stage.width, finish.stage.height]);
-    world.canoes(view, light, scene);
+    world.farCanoes(view, light, scene);
     world.photographs(view, light, scene, all);
     world.light(view, light, scene);
     only(null);
@@ -766,7 +765,7 @@ async function start() {
       own.stage.open();
       world.draw(view, light, scene);
       world.water(view, light, scene, own.mirror, [own.stage.width, own.stage.height]);
-      world.canoes(view, light, scene);
+      world.farCanoes(view, light, scene);
       world.photographs(view, light, scene, all);
       world.light(view, light, scene);
       engine.copy(own.stage, own.flat);
@@ -868,7 +867,7 @@ async function start() {
     const lay_ = (element, { x, y, w, h }) => { put(element, x, y); element.style.width = `${w.toFixed(1)}px`; element.style.height = `${h.toFixed(1)}px`; };
     const middle = spot(0, 0, 1.48), unit = size.h / 2 / (bench.tan * (Math.hypot(...bench.eye) - 1.48));
     ringBox = { x: middle[0], y: middle[1], unit };
-    if (at === 'loading') { counter.lens(ringBox); return; }
+    if (at === 'loading') { opening.lens(ringBox); return; }
     // the names stand on the front: turned away they are out of reach, and the arrows on the screen take their place
     const front = facing() > 0.3, back = facing() < -0.5;
     if (ringNames.classList.contains('away') === front) {
@@ -914,13 +913,15 @@ async function start() {
     pointer.sx += (pointer.x - pointer.sx) * Math.min(1, seconds * 3);
     pointer.sy += (pointer.y - pointer.sy) * Math.min(1, seconds * 3);
     dim += (dimGoal - dim) * Math.min(1, seconds * (at === 'loading' ? 3 : 8));
-    soft += (softGoal - soft) * Math.min(1, seconds * 6);
+    dial.step(seconds);
+    soft += (Math.max(softGoal, dial.isOpen ? 0.86 : 0) - soft) * Math.min(1, seconds * 6);
     orange += ((effects.on('hue') ? 1 : 0) - orange) * Math.min(1, seconds * 3);
     stepWeather();
     theatre?.hum(seconds);
-    world.step(still() ? 0 : seconds * rate, scene.time);
+    world.step(still() ? 0 : seconds * rate, scene.time, lookNow.eye);
+    world.life.step(seconds, { time, angle, opening: at === 'enter' ? { eye: lookNow.eye, time: since } : null, calm: still() }); world.life.say([-1, 1].map((way) => beside(way).name));
     stepPhotos(seconds);
-    const look_ = { gain: light.gain, bloom: 0.16, rays: 0, soft: soft * 0.94, dim: clamp(dim + soft * 0.46), orange, time, flash: 0, vignette: 0.42, sunSpot: [0.5, 0.5], rayTone: [1, 1, 1] };
+    const look_ = { gain: light.gain, bloom: 0.16, rays: 0, soft: Math.min(1, soft * 1.17), dim: clamp(dim + soft * 0.46), orange, time, flash: 0, vignette: 0.42, sunSpot: [0.5, 0.5], rayTone: [1, 1, 1] };
 
     if (at === 'loading' || at === 'camera' || at === 'flight') {
       room.step(seconds, (holding ? placeAt(angleGoal) : place).id);
@@ -987,7 +988,7 @@ async function start() {
       to = [eye[0] + way[0] * c - way[2] * n, eye[1] + way[1] + nod * long, eye[2] + way[0] * n + way[2] * c];
       if (at === 'enter') {
         const t = ease(clamp(since / 2.3));
-        eye = mix3(eye, [HOUSE.x, 2.75, HOUSE.z + 0.9], t);
+        eye = mix3(eye, [HOUSE.x + 0.43, 2.75, HOUSE.z + 0.86], t); // past the post of the door, on the right
         to = mix3(to, [HOUSE.x, 2.7, HOUSE.z - 4], Math.min(1, t * 1.4));
         flash = smooth(0.72, 1, since / 2.3);
         if (since > 2.35) { sit(); }
@@ -1027,7 +1028,15 @@ async function start() {
       look_.gain = 1; look_.bloom = 0.2; look_.vignette = 0.5;
       dial.show({ angle, place: 'cinema', text: 'Cinema', first: true, last: true });
     }
+    sharpen(dial.isOpen);
     finish.show(look_);
+    dial.draw();
+    opening.draw();
+  }
+  /** The opened dial is drawn as fine as the screen allows, while the place behind it stays as it is. */
+  function sharpen(on) {
+    const fine = on ? Math.max(size.dpr, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (size.w * size.h)))) : 0, w = fine ? Math.round(size.w * fine) : finish.stage.width, h = fine ? Math.round(size.h * fine) : finish.stage.height;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
   function rays(values) {
     const spot = spotOf(view, add(view.eye, times(light.sunDir, 500)));
@@ -1066,20 +1075,17 @@ async function start() {
       photo.button.style.width = `${box.w.toFixed(1)}px`; photo.button.style.height = `${box.h.toFixed(1)}px`;
       photo.button.style.zIndex = photos.length - photo.i;
     }
-    const doorSpot = spotOf(view, [HOUSE.x, HOUSE.floor + 1.3, HOUSE.z + 0.4]);
-    const there = s > house() - 0.35 && doorSpot;
+    const [doorA, doorB] = world.life.entrance().map((corner) => spotOf(view, corner)), there = s > house() - 0.35 && doorA && doorB;
     door.classList.toggle('away', !there);
-    if (there) { const [x, y] = inPixels(doorSpot); put(door, x - door.offsetWidth / 2, y - 24); }
+    if (there) { const [ax, ay] = inPixels(doorA), [bx, by] = inPixels(doorB), wide = Math.max(56, bx - ax), high = Math.max(56, by - ay); put(door, (ax + bx - wide) / 2, (ay + by - high) / 2); door.style.width = `${wide.toFixed(0)}px`; door.style.height = `${high.toFixed(0)}px`; }
     waysOn.forEach((button, i) => {
       const [x, y, z] = world.front.posters[i], next = beside(i ? 1 : -1);
-      const a = there && spotOf(view, [x - POSTER.w / 2, y + POSTER.h / 2, z]), b = there && spotOf(view, [x + POSTER.w / 2, y - POSTER.h / 2, z]);
+      const a = there && spotOf(view, [x - POSTER.w / 2, y + POSTER.h / 2, z]), b = there && spotOf(view, [x + POSTER.w / 2, HOUSE.floor - 0.06 + PLATE.y - PLATE.h / 2, HOUSE.z + PLATE.z]);
       button.classList.toggle('away', !a || !b);
       if (!a || !b) return;
       const [ax, ay] = inPixels(a), [bx, by] = inPixels(b);
-      const wide = Math.max(bx - ax, 96);
-      put(button, clamp((ax + bx - wide) / 2, 8, size.w - wide - 8), ay);
-      button.style.width = `${wide.toFixed(0)}px`; button.style.height = `${(by - ay + (size.h < 480 ? 6 : 46)).toFixed(0)}px`;
-      if (button.said !== next.name) { button.said = next.name; button.querySelector('b').textContent = next.name; button.setAttribute('aria-label', `${i ? 'Next' : 'Previous'} gallery: ${next.name}`); }
+      put(button, ax, ay); button.style.width = `${(bx - ax).toFixed(0)}px`; button.style.height = `${(by - ay).toFixed(0)}px`;
+      if (button.said !== next.name) { button.said = next.name; button.setAttribute('aria-label', `${i ? 'Next' : 'Previous'} gallery: ${next.name}`); }
     });
     const stop = Math.round(goal);
     const text = stop === 0 ? (touch.matches ? 'Swipe up to walk in' : 'Scroll to walk in') : stop >= house() ? 'The picture house' : `${place.name}, ${stop} of ${numberOfPhotos()}`;
@@ -1104,7 +1110,7 @@ async function start() {
     if (middle < 17.5 && stats.slow < 19 && quality < 0.8 && raised < 2) { raised++; quality *= 1.12; measure(); }
   }
   const stats = { ms: 0, slow: 0, size: '' };
-  window.journey = { stats, step, life: room.life, roomThings: () => room.things(size.aspect), get song() { return theatre?.song; }, hold(moment) { held = moment; }, turn(to, up = 0) { hasTurned = true; spinGoal = to; tiltGoal = up; }, get state() { return { at, s, goal, angle, spin, tilt, back: step.value, gaze: step.gaze, flight: flight?.kind, place: place.id, photos: photos.length, born: photos.map(({ born }) => born), opened, quality, dim, canoes: world.canoesAt(), glow, play: { zoom: play.zoom.value, time: play.time.value, side: play.screen.side, nod: play.screen.nod, out: play.screen.out, keys: play.keys.map((key) => key.deep), lit: play.keys.map((key) => key.lit), restless: play.restless }, lens: lens.state, counter: studio.counter.value, room: room.state }; }, goTo, travel, enter, set(zoom, time = 2, side = 0, nod = 0) { play.zoom.set(zoom); play.time.set(time); play.tilt(side, nod); grips.say(); } };
+  window.journey = { stats, step, dial, world, life: room.life, roomThings: () => room.things(size.aspect), get song() { return theatre?.song; }, hold(moment) { held = moment; }, turn(to, up = 0) { hasTurned = true; spinGoal = to; tiltGoal = up; }, get state() { return { at, s, goal, angle, spin, tilt, back: step.value, gaze: step.gaze, flight: flight?.kind, place: place.id, photos: photos.length, born: photos.map(({ born }) => born), opened, quality, dim, canoes: world.canoesAt(), canoe: world.canoes, glow, play: { zoom: play.zoom.value, time: play.time.value, side: play.screen.side, nod: play.screen.nod, out: play.screen.out, keys: play.keys.map((key) => key.deep), lit: play.keys.map((key) => key.lit), restless: play.restless }, lens: lens.state, counter: studio.counter.value, room: room.state }; }, goTo, travel, enter, set(zoom, time = 2, side = 0, nod = 0) { play.zoom.set(zoom); play.time.set(time); play.tilt(side, nod); grips.say(); } };
 
   if (asked.has('bench')) window.journey.cost = (many = 40) => { // milliseconds for one whole picture, without waiting for the display
     const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
@@ -1136,11 +1142,13 @@ async function start() {
     return took;
   };
 
+  setTimeout(() => dial.looks.ready(), 4000); // the opened dial is made in a quiet moment, so that the first press does not wait for it
+
   /* ---------- begin ---------- */
   $('.dock').hidden = true;
   const direct = asked.get('at');
   light = lightAt(angle, size.travel);
-  // the lake is drawn once behind the count: the first time takes longest, and the first turn of the camera must not wait for it
+  // the lake is drawn once behind the blades: the first time takes longest, and the first turn of the camera must not wait for it
   drawLake(FROM.eye, FROM.to);
   bench = studioView(standAt(studioFar, 0));
   studio.sunlight(bench, { time, middle: [0.5, 0.5], strong: 1 });
@@ -1148,19 +1156,16 @@ async function start() {
   await pause();
   parts();
   requestAnimationFrame(frame);
-  counter.to(1);
   if (direct === 'lake' || direct === 'house' || direct === 'cinema') {
-    await counter.skip();
+    await opening.skip();
     land();
     if (direct !== 'lake') { s = goal = house(); }
     if (direct === 'cinema') { prepareHall(); curtainUp = theatre.enter(place.id); sit(); }
     fade(0);
   } else {
-    await counter.marks();
-    dimGoal = 0;
+    await opening.open(() => { dim = dimGoal = 0; });
     go('camera');
-    $('.gate').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 500, fill: 'backwards', easing: 'cubic-bezier(.65,0,.35,1)' });
-    await counter.done();
+    $('.gate').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'backwards', easing: 'cubic-bezier(.65,0,.35,1)' });
   }
 }
 
@@ -1171,49 +1176,4 @@ function drawSign() {
   c.font = '700 216px Satoshi'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.letterSpacing = '4px'; c.fillStyle = '#fff';
   c.fillText('Cinema', 512, 136);
   return sheet;
-}
-
-/** The count to 86, then the two targets of the logo, then the lens they become. */
-function createCount() {
-  const box = document.querySelector('.count');
-  const number = box.querySelector('.count__number');
-  const marks = box.querySelector('.count__marks');
-  let wanted = 0, shown = 0, full = null;
-  const ready = new Promise((resolve) => { full = resolve; });
-  const tick = setInterval(() => {
-    shown = Math.min(Math.round(wanted * COUNT), shown + Math.max(1, Math.round((wanted * COUNT - shown) / 9)));
-    number.textContent = shown;
-    if (shown >= COUNT) { clearInterval(tick); setTimeout(full, 240); }
-  }, 28);
-  let goal = null; // where the lens is on the screen
-  const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return {
-    to(share) { wanted = share; },
-    lens(ring) { goal = ring; },
-    async skip() { clearInterval(tick); number.textContent = COUNT; box.classList.add('is-marks'); setTimeout(() => box.remove(), 1000); },
-    async marks() {
-      await ready;
-      box.classList.add('is-marks');
-      if (quiet) { box.classList.add('is-gone'); return; }
-      const w = innerWidth, h = innerHeight, unit = Math.min(w * 0.0042, 2.2);
-      const half = 53.5 * unit; // the logo: two rings, 107 apart, each with a dot
-      marks.setAttribute('viewBox', `0 0 ${w} ${h}`);
-      marks.innerHTML = '<circle class="a"/><circle class="b"/><circle class="c" stroke="none" fill="#ed8000"/><circle class="d" stroke="none" fill="#ed8000"/>';
-      const [a, b, c, d] = marks.children;
-      const set = (item, x, y, r, line) => { item.setAttribute('cx', x); item.setAttribute('cy', y); item.setAttribute('r', r); if (line) item.setAttribute('stroke-width', line); };
-      const draw = (t) => {
-        const to = goal ?? { x: w / 2, y: h / 2, unit: 100 };
-        const y = mix(h / 2, to.y, t);
-        set(a, mix(w / 2 - half, to.x, t), y, mix(54 * unit, to.unit * 1.1, t), mix(20 * unit, 3, t));
-        set(b, mix(w / 2 + half, to.x, t), y, mix(54 * unit, to.unit * 0.5, t), mix(20 * unit, 3, t));
-        set(c, mix(w / 2 - half, to.x, t), y, mix(6.2 * unit, 2, t)); set(d, mix(w / 2 + half, to.x, t), y, mix(6.2 * unit, 2, t));
-      };
-      draw(0);
-      await wait(620);
-      const from = performance.now();
-      await new Promise((resolve) => { const step = (now) => { const t = Math.min(1, (now - from) / 1100); draw(ease(t)); if (t < 1) requestAnimationFrame(step); else resolve(); }; requestAnimationFrame(step); });
-    },
-    async done() { box.classList.add('is-gone'); await wait(700); box.remove(); },
-  };
 }

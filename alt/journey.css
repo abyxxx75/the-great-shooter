@@ -17,21 +17,19 @@ button { cursor: pointer; }
 .no-view a { color: var(--gd-color-orange-light); }
 :focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 4px; }
 
-/* ---------- the count, and the two targets that become the lens ---------- */
-.count { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; background: transparent; pointer-events: none; }
-.count::before { content: ""; position: absolute; inset: 0; background: var(--gd-color-ground-deep); transition: opacity .9s var(--gd-ease-s); }
-.count.is-marks::before { opacity: 0; }
-.count__number { position: relative; font: 700 clamp(96px, 22vw, 208px)/1 var(--gd-font-display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; color: var(--ink); transition: opacity .32s var(--gd-ease-s); }
-.count.is-marks .count__number { opacity: 0; }
-.count__marks { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--accent); opacity: 0; transition: opacity .32s var(--gd-ease-s); }
-.count.is-marks .count__marks { opacity: 1; }
-.count.is-gone .count__marks { opacity: 0; transition-duration: .6s; }
+/* ---------- the opening: the shut blades of the shutter, and a light that goes over them ---------- */
+.opening { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; background: var(--room); transition: opacity .5s var(--gd-ease-s); }
+.opening.is-gone { opacity: 0; }
+.opening__blades { position: absolute; inset: 0; width: 100%; height: 100%; }
+.opening__sheen { position: absolute; inset: -20%; background: radial-gradient(34% 30% at 50% 50%, rgba(255, 214, 160, .95), rgba(255, 170, 90, .35) 55%, transparent); mix-blend-mode: soft-light; transition: opacity .3s; animation: opening-sheen 3.2s ease-in-out infinite alternate; }
+@keyframes opening-sheen { from { transform: translate(-34%, -20%); } to { transform: translate(34%, 16%); } }
+@media (prefers-reduced-motion: reduce) { .opening__sheen { animation: none; } }
 
 /* ---------- the camera ---------- */
 .ring-names button { position: absolute; left: 0; top: 0; width: 104px; height: 56px; margin: -28px 0 0 -52px; border: 0; border-radius: 16px; background: none; color: transparent; font-size: 12px; touch-action: none; will-change: transform; }
 .gate { position: fixed; left: 0; right: 0; bottom: calc(var(--foot) + 12px); display: flex; justify-content: center; gap: 12px; padding: 0 16px; transition: opacity var(--gd-duration-slow, .48s) var(--gd-ease-s); }
 .gate > * { white-space: nowrap; }
-.gate .gd-button, .door.gd-button { border-radius: 999px; corner-shape: round; padding-inline: 24px; }
+.gate .gd-button { border-radius: 999px; corner-shape: round; padding-inline: 24px; }
 /* The sun and the sound stand at the top, on one line, where the top bar of the 2D site has them. */
 .sun-switch, .gate .gate__quiet { position: fixed; top: calc(8px + env(safe-area-inset-top)); z-index: 20; }
 .sun-switch { right: calc(clamp(20px, 3vw, 40px) + env(safe-area-inset-right)); }
@@ -69,7 +67,8 @@ button { cursor: pointer; }
 .prints button { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; border-radius: 4px; touch-action: none; transform-origin: 0 0; }
 .prints button:focus-visible { outline-width: 3px; }
 .prints .is-past { opacity: 0; pointer-events: none; }
-.door { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .28s var(--gd-ease-s); }
+/* The revolving door, the photographs and their lit names are drawn. These lie over them. */
+.door { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 12px; background: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
 .away { opacity: 0 !important; pointer-events: none !important; }
 
 /* ---------- the small ring that stays in reach ---------- */
@@ -97,20 +96,14 @@ button { cursor: pointer; }
 
 /* ---------- the ring, opened ---------- */
 .big-ring { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff; overflow: hidden; }
-.big-ring[open] { display: grid; place-items: center; }
-.big-ring::backdrop { background: rgba(14, 5, 0, .5); }
-.big-ring > svg { width: min(92vw, 72dvh, 520px); height: auto; overflow: visible; display: block; animation: ring-open .48s var(--gd-ease-s); }
-.big-ring.is-closing > svg { animation: ring-open .28s var(--gd-ease-s) reverse both; }
-@keyframes ring-open { from { scale: .16; translate: 0 38dvh; opacity: 0; } 40% { opacity: 1; } }
-.big-ring a { color: inherit; outline: none; }
-.big-ring .sector { fill: transparent; }
-.big-ring a:is(:hover, :focus-visible) .sector { fill: rgba(237, 128, 0, .22); }
-.big-ring a:focus-visible .sector { stroke: var(--gd-color-orange-light); stroke-width: 2; }
-.big-ring text { font: 700 21px var(--gd-font-display); fill: #f3e2cf; }
-.big-ring [aria-current] text { fill: #ffba7b; }
-.big-ring .bead { transition: rotate .48s var(--gd-ease-s); transform-origin: 250px 250px; }
-.big-ring__shut { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 56px; height: 56px; padding: 0; border-radius: 50%; corner-shape: round; }
-.big-ring__shut svg { width: 20px; height: 20px; }
+.big-ring::backdrop { background: none; }
+.big-ring { touch-action: none; cursor: grab; }
+.big-ring.is-turning { cursor: grabbing; }
+/* The dial itself is drawn. These lie over its names and its button and take the hand, the keys and the screen reader. */
+.dial__name, .dial__go { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; border-radius: 16px; touch-action: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.dial__go { border-radius: 50%; corner-shape: round; z-index: 1; }
+.big-ring .dial__shut { position: absolute; left: 50%; translate: -50% 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; corner-shape: round; --gd-color-glass: rgba(30, 11, 0, .5); }
+.dial__shut svg { width: 18px; height: 18px; }
 /* While the ring or a photograph is open, the controls underneath step aside. */
 body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; transition: opacity .28s var(--gd-ease-s); }
 
@@ -132,11 +125,7 @@ body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; tra
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; } .desk, .mini { transition: none; } }
 
 /* ---------- at the picture house: the gallery before and the gallery after ---------- */
-.way-on { position: absolute; left: 0; top: 0; display: grid; align-content: end; justify-items: center; padding: 0; border: 0; background: none; border-radius: 12px; will-change: transform; transition: opacity .28s var(--gd-ease-s); }
-.way-on span { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; corner-shape: round; background: rgba(30, 11, 0, .64); color: #fff; font: 600 14px/20px var(--font-sans); white-space: nowrap; transition: background .28s var(--gd-ease-s); }
-.way-on b { font-weight: 600; }
-.way-on svg { width: 16px; height: 16px; fill: none; stroke: var(--gd-color-orange-light); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.way-on:is(:hover, :focus-visible) span { background: rgba(44, 16, 0, .88); }
+.way-on { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; border-radius: 12px; will-change: transform; -webkit-tap-highlight-color: transparent; }
 body:has(dialog[open]) .way-on { opacity: 0; }
 @media (max-height: 560px) and (orientation: landscape) { body:has(.lake .door:not(.away)) .dock__where { visibility: hidden; } }
 

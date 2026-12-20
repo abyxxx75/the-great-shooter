@@ -2,8 +2,10 @@
    boats, reeds and a pier. The picture house (js/house.js) stands on the far shore. The photographs stand on the water
    in an avenue that starts at the pier and ends at the picture house. */
 import { M, add, clamp, cross, makeView, mirrorView, mix, normal, smooth, sub, times } from './gl.js';
+import { createCanoes } from './canoes.js';
 import { buildFront } from './fronts.js';
 import { HOUSE } from './house.js';
+import { createHouseLife } from './house-life.js';
 import { skyPoint } from './light.js';
 import { Mesh, hills2, makeLuck, noise2 } from './shapes.js';
 import * as S from './shaders.js';
@@ -192,6 +194,7 @@ export function createWorld(engine, cloth, { small }) {
   const solids = engine.solid(mesh);
   const { mesh: frontShape, ...plan } = buildFront();
   const front = { ...plan, solid: engine.solid(frontShape) };
+  const life = createHouseLife(engine, [HOUSE.x, HOUSE.floor - 0.06, HOUSE.z]);
   const lamps = new Float32Array(12);
   lamps.set(front.lamps);
   const leafShares = { points: [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], shares: [2], eachShares: [4, 4] };
@@ -209,18 +212,7 @@ export function createWorld(engine, cloth, { small }) {
   for (let i = 0; i < 14; i++) { const a = luck.between(0, 6.28); clump(ISLE[0] + Math.cos(a) * 7, ISLE[1] + Math.sin(a) * 5, 34, 0.5, 1); }
   const reedCards = engine.shape({ points: blade, shares: [2], each: reeds, eachShares: [4, 2] });
 
-  /* ---------- boats, cut out of the photographs for the footer of the 2D site ---------- */
-  const boats = engine.picture(null);
-  const boatImage = new Image();
-  boatImage.src = 'assets/footer/boats.png';
-  boatImage.decode().then(() => boats.fill(boatImage)).catch(() => {});
-  const plate = new Mesh();
-  const flat = (x0, y0, x1, y1, uv) => { const s = [[x0, y0, uv[0], uv[1]], [x1, y0, uv[2], uv[1]], [x1, y1, uv[2], uv[3]], [x0, y1, uv[0], uv[3]]].map(([x, y, u, v]) => plate.point([x, y, 0], [0, 0, 1], u, v)); plate.index.push(s[0], s[1], s[2], s[0], s[2], s[3]); };
-  flat(-3.6, -0.06, 3.6, 2.42, [0, 0.255, 1, 1]);
-  const nearBoat = engine.solid(plate);
-  plate.numbers = []; plate.index = [];
-  flat(-2.6, -0.06, 2.6, 1.14, [0, 0.0, 0.5, 0.245]);
-  const farBoat = engine.solid(plate);
+  const canoes = createCanoes(engine, { small });
 
   /* ---------- photographs ---------- */
   const print = new Mesh(); // a thin plate, one unit wide and tall; its front carries the picture
@@ -268,6 +260,7 @@ export function createWorld(engine, cloth, { small }) {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     P.shade.use({ view: shadeMatrix });
     solids.draw(); front.solid.draw();
+    P.shade.set({ view: M.by(shadeMatrix, M.move(HOUSE.x, HOUSE.floor - 0.06, HOUSE.z)) }); life.shade();
     P.leaf.use({ view: shadeMatrix, eye, time: 0, leaves: sprig, plain: 1, mirror: 0 });
     heroCards.draw();
     gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -276,56 +269,15 @@ export function createWorld(engine, cloth, { small }) {
   const rings = new Float32Array(40).fill(0); // six for hands, four for paddles
   let nextRing = 0, nextStroke = 0;
 
-  /* The canoes cross the lake, each lane in its own direction, one stroke after the other, and never turn round. At the end
-     of its lane a canoe goes into the mist, and it comes out of the mist again at the other end. `bow` is where the
-     front of the drawing points. The stroke is the one of the footer of the 2D site. */
-  const STROKE = 3.4, MIST = 7;
-  const LANE = small ? 30 : 50; // half as long as the lane
-  const canoes = [
-    { shape: nearBoat, bow: -1, z: -21, way: -1, x: small ? 9 : 14, pull: 1.75, glide: 0.75, lean: true, stroke: 0.1 },
-    { shape: nearBoat, bow: -1, z: -29, way: 1, x: small ? -9 : -13, pull: 1.6, glide: 0.7, lean: true, stroke: 0.6 },
-    { shape: nearBoat, bow: -1, z: -21, way: -1, x: (small ? 9 : 14) - LANE, pull: 1.75, glide: 0.75, lean: true, stroke: 0.45 },
-    { shape: nearBoat, bow: -1, z: -29, way: 1, x: (small ? -9 : -13) + LANE, pull: 1.6, glide: 0.7, lean: true, stroke: 0.95 },
-    { shape: farBoat, bow: 1, z: -42, way: 1, x: -24, pull: 0.8, glide: 0.45, lean: false, stroke: 0.35 },
-  ];
-  for (const boat of canoes) Object.assign(boat, { speed: boat.glide, through: 0, shown: 1, model: M.one() });
-  const canoeAt = new Float32Array(canoes.length * 4);
-  function sail(seconds, time) {
-    canoes.forEach((boat, i) => {
-      const before = boat.stroke;
-      boat.stroke = (boat.stroke + seconds / STROKE) % 1;
-      const pulling = boat.stroke < 0.46;
-      boat.through = pulling ? smooth(0, 1, boat.stroke / 0.46) : 1 - smooth(0, 1, (boat.stroke - 0.46) / 0.54);
-      boat.speed += ((pulling ? boat.pull : boat.glide) - boat.speed) * Math.min(1, seconds * 1.6);
-      boat.x += boat.way * boat.speed * seconds;
-      if (boat.x * boat.way > LANE) boat.x -= boat.way * LANE * 2;
-      boat.shown = smooth(LANE, LANE - MIST, Math.abs(boat.x));
-      const bob = Math.sin(time * 0.9 + i * 2) * 0.03;
-      boat.model = M.all(M.move(boat.x, bob, boat.z), M.turnZ(bob * 0.4 + (boat.through - 0.5) * 0.012), M.size(boat.way * boat.bow, 1, 1));
-      canoeAt.set([boat.x, boat.z, boat.way, boat.speed * (boat.lean ? 0.8 : 0.4) * boat.shown], i * 4);
-      if (seconds && boat.lean && boat.shown > 0.6 && ((boat.stroke < before) || (before < 0.46 && boat.stroke >= 0.46))) {
-        rings.set([boat.x - boat.way * (boat.stroke < before ? 2.2 : 2.8), boat.z + 0.3, 0, 1.5], 24 + nextStroke * 4); nextStroke = (nextStroke + 1) % 4;
-      }
-    });
-  }
-  /** A canoe that would pass right in front of your face dissolves. */
-  function drawCanoes(shared) {
-    P.card.use(shared, { photo: boats, mode: 1, stretch: [1, 1, 1] });
-    for (const boat of canoes) {
-      const seen = boat.shown * smooth(4, 8, Math.hypot(boat.x - shared.eye[0], boat.z - shared.eye[2]));
-      if (seen < 0.01) continue;
-      P.card.set({ model: boat.model, seen, lean: boat.lean ? [0.019 - 0.035 * boat.through, 0.024 * boat.through] : [0, 0] });
-      boat.shape.draw();
-    }
-  }
-  sail(0, 0);
+  const splash = (x, z, strength) => { rings.set([x, z, 0, strength], 24 + nextStroke * 4); nextStroke = (nextStroke + 1) % 4; };
+  canoes.sail(0, 0, [0, 2, 8.6], splash);
 
   return {
-    P, boats, lamps, castShade, layArc, sprig, front,
-    canoesAt: () => canoes.map(({ x, z }) => [Math.round(x * 10) / 10, z]),
+    P, canoes, life, lamps, castShade, layArc, sprig, front,
+    canoesAt: () => canoes.where(),
     /** A hand on the water leaves rings. */
     touch(x, z, strength) { rings.set([x, z, 0, strength], nextRing * 4); nextRing = (nextRing + 1) % 6; },
-    step(seconds, time) { for (let i = 0; i < 10; i++) rings[i * 4 + 2] += seconds; sail(seconds, time); },
+    step(seconds, time, eye) { for (let i = 0; i < 10; i++) rings[i * 4 + 2] += seconds; canoes.sail(seconds, time, eye, splash); },
     /** Everything the light touches. Drawn twice: from under the water for the mirror, and as you see it. */
     draw(view, light, scene) {
       const mirror = view.mirrored ? 1 : 0;
@@ -333,9 +285,11 @@ export function createWorld(engine, cloth, { small }) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
       const on = (name) => !scene.only || scene.only === name;
       if (on('solids')) {
-        P.solid.use(shared, { model: M.one(), stretch: [1, 1, 1], scene: 1 });
+        P.solid.use(shared, { model: M.one(), stretch: [1, 1, 1], scene: 1, ...life.tones() });
         solids.draw(); front.solid.draw();
-        if (mirror) drawCanoes(shared);
+        life.solid(P.solid, light, mirror);
+        canoes.solid(P.solid);
+        if (mirror) canoes.flat(P.card, shared);
       }
       if (!mirror) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       if (on('leaves')) { P.leaf.use(shared, { leaves: sprig, plain: mirror, tone: light.tree }); leafCards.draw(); }
@@ -349,13 +303,13 @@ export function createWorld(engine, cloth, { small }) {
     },
     water(view, light, scene, reflection, size) {
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      P.water.use(light, { view: view.matrix, eye: view.eye, time: scene.time, cloth, reflection, waves: scene.waves, bed, size, pane: view.pane ?? [0, 0, 1, 1], rings, canoe: canoeAt, lampAt: lamps });
+      P.water.use(light, { view: view.matrix, eye: view.eye, time: scene.time, cloth, reflection, waves: scene.waves, bed, size, pane: view.pane ?? [0, 0, 1, 1], rings, canoe: canoes.wakes, lampAt: lamps });
       water.draw();
     },
-    /** After the water and before the photographs, and without a depth of their own: so a canoe always passes behind them. */
-    canoes(view, light, scene) {
+    /** The far canoes, after the water and before the photographs, and without a depth of their own: so they always pass behind them. */
+    farCanoes(view, light, scene) {
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-      drawCanoes({ ...light, view: view.matrix, eye: view.eye, time: scene.time, cloth, mirror: 0 });
+      canoes.flat(P.card, { ...light, view: view.matrix, eye: view.eye, time: scene.time, cloth, mirror: 0 });
       gl.depthMask(true);
     },
     photographs(view, light, scene, list) {
@@ -376,6 +330,7 @@ export function createWorld(engine, cloth, { small }) {
       }
     },
     light(view, light, scene) {
+      life.air(view, scene.time);
       gl.enable(gl.BLEND); gl.depthMask(false);
       if (scene.arc > 0.01 && arc) {
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE);

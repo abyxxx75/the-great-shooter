@@ -279,7 +279,7 @@ uniform mat4 view, model; uniform vec3 stretch; out vec3 p, n, own, tone; out ve
 void main() { vec4 w = model * vec4(at, 1.); p = w.xyz; own = at; n = mat3(model) * (normal * stretch); uv = place; tone = tint; kind = int(stuff + .5); gl_Position = view * w; }`,
 `${AIR}${BUMP}${FALL}
 in vec3 p, n, own, tone; in vec2 uv; flat in int kind; out vec4 colour; ${LAMPS}
-uniform int scene; uniform float mirror, bead, engrave, hall, screenLit; uniform vec3 screenAt, screenLight; uniform sampler2D names, logo, marks; uniform vec4 within; uniform mat4 model; uniform vec3 frameAt; uniform vec2 cup; uniform float out_, chosen, warm, pushed;
+uniform int scene; uniform float mirror, bead, engrave, hall, screenLit; uniform vec3 screenAt, screenLight; uniform sampler2D names, logo, marks; uniform vec4 within; uniform mat4 model; uniform vec3 frameAt; uniform vec2 cup; uniform float out_, chosen, warm, pushed, gone, word, run, wet; uniform vec2 crop; uniform vec3 neon, tower;
 vec3 window_(vec3 d) { // what black glass shows: a tall window on the left with its bars, and a strip of light on the right
   vec3 c = normalize(vec3(-.46, .1, .88)), r = vec3(0., 1., 0.), u = normalize(cross(c, r)); float k = max(dot(d, c), .001);
   vec2 q = vec2(dot(d, normalize(cross(u, c))), dot(d, u)) / k; vec2 bars = smoothstep(.006, .016, abs(vec2(q.x - .06, abs(q.y) - .0)));
@@ -301,6 +301,7 @@ vec3 hallLight(vec3 m) {
 }
 void main() {
   if (mirror > .5 && p.y < -.02) discard;
+  if (gone > 0.) { vec2 q = floor(gl_FragCoord.xy); if (fract(52.9829 * fract(dot(q, vec2(.06711, .00584)))) < gone) discard; } // it goes into the mist
   if (within.w > 0. && length(cross(p, within.xyz)) > within.w) discard; // the blades stay inside the barrel
   vec3 m = normalize(n); vec3 v = normalize(eye - p); if (scene != 1 && dot(m, v) < 0.) m = -m;
   if (kind == 17) { colour = vec4(tone + window_(reflect(-v, m)) * (.05 + .95 * pow(1. - max(dot(m, v), 0.), 5.)), 1.); return; } // black glass
@@ -314,8 +315,8 @@ void main() {
   else if (kind == 4) { vec2 q = uv * 1.15; float g = texture(cloth, q).b; float h = smoothstep(.0, .55, g); m = bump(m, p, -h * .009, 1.); body *= .5 + .7 * (1. - h); rough = .5; }
   else if (kind == 5) { rough = 1.; body *= .7 + .5 * texture(cloth, uv * .8).a; shine = tone * pow(1. - max(dot(m, v), 0.), 3.) * .5 * hallLight(m); gleam = .1; }
   else if (kind == 6) { shine = tone * (scene == 2 ? .25 + hall : lamps); }
-  else if (kind == 7) { rough = .05; gleam = 2.4; shine = tone * lamps * (scene == 1 ? 1. : 0.); if (scene == 1 && p.y < 4.6) { float fold = sin(p.x * 9. + sin(p.x * 23.) * .7); shine *= mix(.34, 1.15, smoothstep(1., 4.2, p.y)) * (.8 + .2 * fold) * mix(vec3(1., .74, .5), vec3(1.), smoothstep(1., 3.6, p.y)); } body = vec3(.01); }
-  else if (kind == 9) { float a = texture(cloth, own.xz * .17 + own.y * .11).r, b = texture(cloth, own.xy * .62 + own.z * .43).g; body *= .55 + .9 * mix(a, b, .5); m = bump(m, p, a * .34 + b * .12, .9); rough = .95; gleam = .5; }
+  else if (kind == 7) { rough = .05; gleam = 2.4; shine = tone * lamps * (scene == 1 ? 1. : 0.); if (scene == 1 && p.y < 4.6) { float fold = sin(p.x * 9. + sin(p.x * 23.) * .7); shine *= mix(.34, 1.15, smoothstep(1., 4.2, p.y)) * (.8 + .2 * fold) * mix(vec3(1., .74, .5), vec3(1.), smoothstep(1., 3.6, p.y)); } if (scene == 1 && p.y > 4.6) shine = shine.r * .62 * tower * (.9 + .1 * sin(time * 7. + p.y * 2.) * step(1.1, tower.r)); body = vec3(.01); }
+  else if (kind == 9) { float a = texture(cloth, own.xz * .17 + own.y * .11).r, b = texture(cloth, own.xy * .62 + own.z * .43).g; body *= .55 + .9 * mix(a, b, .5); m = bump(m, p, a * .34 + b * .12, .9); rough = .95; gleam = .5; if (wet > .01) { body *= 1. - .45 * wet; rough = mix(.95, .12, wet * smoothstep(.3, .9, m.y)); gleam = .5 + 1.1 * wet; } }
   else if (kind == 10) { float g = texture(cloth, uv * vec2(1.4, .22)).r; body *= .5 + g; m = bump(m, p, g * .05, 1.); rough = 1.; gleam = .3; }
   else if (kind == 11) { // the ring with the names cut into it, filled with paint, and lit where the sun stands
     vec2 q = own.xy / 2.5 + .5; vec4 cut = texture(names, q);
@@ -326,7 +327,7 @@ void main() {
     shine = cut.r * (vec3(.16, .12, .08) + vec3(2.6, 1.15, .28) * near) * engrave + cut.g * vec3(.06, .04, .026) + cut.b * vec3(.5, .17, .01);
     shine += vec3(1.6, .62, .12) * exp(-pow((degrees(atan(own.y, own.x)) - bead) / 5., 2.)) * smoothstep(.06, .0, abs(length(own.xy) - .8)) * 1.5;
   }
-  else if (kind == 12) { rough = .36; gleam = 1.5; vec4 cut = texture(logo, uv); vec3 paint_ = cut.r > .5 ? vec3(1., .4, .03) : vec3(.88, .8, .7); body = mix(tone, paint_, cut.a); shine = paint_ * cut.a * (cut.r > .5 ? .34 : .13) + (scene == 0 ? vec3(1., .5, .16) * cut.a * max(lamps - 1., 0.) * 1.1 : vec3(0.)); } // the logo, ivory and orange on the enamel
+  else if (kind == 12) { rough = .36; gleam = 1.5; vec4 cut = texture(logo, uv); vec3 paint_ = cut.r > .5 ? vec3(1., .4, .03) : vec3(.88, .8, .7); body = mix(tone, paint_, cut.a); shine = (scene == 0 ? tone * (1. - cut.a) * (.1 + max(lamps - 1., 0.) * 5.5) * step(.1, tone.r) : vec3(0.)) + paint_ * cut.a * (cut.r > .5 ? .34 : .13) + (scene == 0 ? vec3(1., .5, .16) * cut.a * max(lamps - 1., 0.) * 1.1 : scene == 1 ? paint_ * cut.a * lamps * .9 + tone * lamps * .3 * (1. - cut.a) : vec3(0.)); } // the logo, ivory and orange on the enamel
   else if (kind == 13) { rough = .4; shine = tone * (.1 + (scene == 0 ? max(lamps - 1., 0.) * 5.5 : 0.)) + vec3(2.6, .66, .03) * pushed; } // the release of the camera lights up from inside
   else if (kind == 18) { float g = texture(cloth, (own.xy + own.zz) * 2.6).a; body *= .6 + .8 * g; m = bump(m, p, g * .0024, 1.); rough = .92; gleam = .3; } // rubber
   else if (kind == 19) { float g = texture(cloth, own.xy * 3.1 + own.z).a; body *= .7 + .6 * g; m = bump(m, p, g * .0012, 1.); rough = .46; gleam = .5; } // metal with a black skin
@@ -350,6 +351,31 @@ void main() {
     float deep = smoothstep(.168, .13, length(own.xy)); rough = .3; gleam = .7;
     body = mix(vec3(.05, .04, .032), light * .012, glass) + edge * .16;
     shine = glass * deep * light * (cut.r * 1.5 + cut.g * .5 + .03) * (1. + .7 * warm);
+  }
+  else if (kind == 36) { // a bulb: each has its number, and the light runs from one to the next
+    float on = .55 + .45 * sin(time * 3.2 - uv.x * 1.5708); shine = tone * (mix(.16, .45, run) + run * .95 * on * on); body = tone * .12 + .1; rough = .2; }
+  else if (kind == 37) { shine = neon * (.9 + .1 * sin(time * 1.3 + own.x)); body = vec3(.5, .46, .4); rough = .15; } // a glass tube
+  else if (kind == 38) { // cloth: striped where it counts along, and the sun comes through
+    body = mix(vec3(.7, .2, .02), tone, step(.5, fract(uv.x))); if (uv.x == .25) body = tone; m = bump(m, p, sin(uv.x * 6.28) * .01, 1.); rough = 1.; gleam = .3; shine = body * sun * .16 * max(dot(-m, keyDir), 0.); }
+  else if (kind == 35) { // the photograph at the bottom of the lens, in orange, with the word over it; crop makes it fill the round, cup lets it lie deeper than its glass
+    float r = length(uv - .5) * 2.; vec2 q = (uv - .5) * (crop.x > 0. ? vec2(1., crop.y) : vec2(1.)) * (.86 + .1 * r * r) + .5 + cup; vec3 t = texture(marks, q).rgb;
+    float g = smoothstep(.02, .95, dot(t, vec3(.3, .59, .11))); vec3 o = g < .5 ? mix(vec3(.1, .026, 0.), vec3(.86, .34, .012), g * 2.) : mix(vec3(.86, .34, .012), vec3(1., .8, .46), g * 2. - 1.);
+    o = mix(o, t * vec3(1., .72, .42), .16) * (1. - .8 * smoothstep(.5, 1.02, r));
+    vec2 w = (uv - .5) * 1.72 + .5; float cut = texture(logo, w).a, under = textureLod(logo, w + vec2(-.012, .018), 3.5).a;
+    o = mix(o * (1. - .5 * under), vec3(1., .955, .88), cut);
+    body = vec3(0.); rough = .3; gleam = .2; shine = -log(1. - min(pow(o, vec3(2.2)), vec3(.985))) * lamps;
+  }
+  else if (kind == 39) { // the foyer behind the doors: a long room that is only worked out, so that it has depth when you pass
+    vec3 d = normalize(p - eye), q0 = vec3(own.xy, 0.); vec2 half_ = vec2(1.18, 1.42); float tx = ((d.x > 0. ? half_.x : -half_.x) - q0.x) / d.x, ty = ((d.y > 0. ? half_.y : -half_.y) - q0.y) / d.y, tz = -7.5 / min(d.z, -.001), t = min(tx, min(ty, tz));
+    vec3 q = q0 + d * t, c; float bay = fract(-q.z / 1.5) - .5, deep = -q.z / 7.5;
+    if (t == tz) { // at its end the curtain of the hall, with the light of the film between its halves
+      float gap = .1 + .05 * (1. - q.y / half_.y), x = abs(q.x), fold = .5 + .5 * sin(q.x * 26. + sin(q.x * 9.) * 1.4), arch = length(vec2(q.x, max(q.y - .35, 0.))) - .86;
+      c = mix(vec3(.2, .022, .006), vec3(.8, .12, .022), fold) * (.7 + .5 * smoothstep(1.2, -1.2, q.y)); c = mix(c, vec3(1.9, .62, .12), smoothstep(gap, gap * .5, x)); c += vec3(.9, .3, .06) * exp(-x * 5.);
+      c = mix(c, vec3(.8, .3, .065), smoothstep(.07, .05, abs(arch - .03))); c = mix(c, vec3(.2, .07, .024), smoothstep(.08, .1, arch));
+    } else if (t == ty && d.y < 0.) { float x = abs(q.x); c = mix(vec3(.5, .055, .014), vec3(.17, .08, .034), smoothstep(.62, .64, x)); c = mix(c, vec3(1.1, .5, .13), smoothstep(.03, .015, abs(x - .66))); c *= .5 + .9 * deep; c += vec3(1.1, .4, .08) * exp(-abs(q.x) * 4.) * deep * deep; c += vec3(.5, .2, .05) * exp(-bay * bay * 22.) * smoothstep(.5, 1.1, x); }
+    else if (t == ty) { vec2 k = vec2(q.x, bay * 1.5); c = vec3(.46, .17, .05) + vec3(3.2, 1.35, .36) * smoothstep(.2, .17, length(k)) + vec3(.7, .27, .06) * exp(-dot(k, k) * 7.); }
+    else { vec2 k = vec2(bay * 1.5, q.y - .3); float fan = smoothstep(.0, .3, k.y + .16) * smoothstep(.3, .1, length(k)); c = vec3(.56, .13, .03) * (.55 + .5 * exp(-dot(k, k) * 1.4)) + vec3(2.6, 1.1, .28) * fan + vec3(.6, .22, .05) * exp(-dot(k, k) * 6.); c *= mix(.45, 1., smoothstep(.47, .43, abs(bay))); if (q.y < -.66) c = c * vec3(.5, .42, .36); c = mix(c, vec3(1., .45, .12), smoothstep(.025, .01, abs(q.y + .66))); }
+    body = vec3(0.); rough = .5; gleam = 0.; shine = c * lamps;
   }
   else if (kind == 15) { body = vec3(0.); rough = .3; shine = mix(mix(below, low, smoothstep(0., .44, uv.y)), middle, smoothstep(.5, 1., uv.y)) * .7; } // the lake on the screen, as the table mirrors it
   else if (kind == 8) { // coated glass: the lamps in front, and their small coloured echoes from the elements behind
@@ -379,7 +405,7 @@ void main() {
     c = body * (1. - metal) * light * fallen + mirror_ * bounce * mix(fallen, 1., .25);
   } else if (scene == 1) {
     float s = length(p - eye) < 130. ? lightHere(p, normalize(n)) : 1.;
-    c = body * (1. - metal) * daylight(p, m, s) + mirror_ * bounce * (kind == 9 || kind == 10 ? .12 : .8 * (1. - rough * .7)) + body * metal * lampLight(p, m) * .6;
+    c = body * (1. - metal) * daylight(p, m, s) + mirror_ * bounce * (kind == 9 ? .12 + wet * .8 : kind == 10 ? .12 : .8 * (1. - rough * .7)) + body * metal * lampLight(p, m) * .6;
   } else c = body * (1. - metal) * hallLight(m) + mirror_ * bounce + body * metal * hallLight(m) * .5;
   c += shine;
   colour = vec4(scene == 1 ? veil(p, c) : c, 1.);
@@ -434,6 +460,10 @@ void main() {
   }
   colour = vec4(c.rgb * mix(.12, 1., rim), c.a);
 }`];
+/* The same blades as wide as the screen: thinner edges for their size, no barrel round them, and straight to screen colours. */
+export const BLADES_WIDE = [`uniform vec2 centre, size_; uniform float far; out vec3 p, own;
+void main() { vec2 c = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(c * 2. - 1., 0., 1.); own = p = vec3((c * size_ - centre) / far * .62, 0.); }`,
+IRIS[1].replace('THICK = .011', 'THICK = .0042').replace('colour = vec4(c.rgb * mix(.12, 1., rim), c.a);', 'colour = vec4(pow(1. - exp(-c.rgb * 1.15), vec3(1. / 2.2)) * c.a, c.a);')];
 /* For shadows only the place matters. */
 export const SHADE_SOLID = [`layout(location=0) in vec3 at; uniform mat4 view; void main() { gl_Position = view * vec4(at, 1.); }`, 'void main() {}'];
 
@@ -667,6 +697,23 @@ void main() {
 /** A picture as it is, laid over what is there. */
 export const LAY = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D picture; void main() { colour = texture(picture, spot); }`];
 /** Half the size, softly: the steps down to a wide glow. */
+/* A strip of light or of water between two places, always turned towards you: 0 a searchlight, 1 rain that runs off an edge, 2 light on the ground. */
+export const LIGHTS = [`layout(location=0) in vec2 corner; uniform mat4 view; uniform vec3 eye, from, to; uniform vec2 wide; uniform highp int mode; out vec2 k;
+void main() { vec3 p = mix(from, to, corner.y), side = mode > 0 ? vec3(1., 0., 0.) : normalize(cross(to - from, eye - p)); k = corner; gl_Position = view * vec4(p + side * corner.x * mix(wide.x, wide.y, corner.y), 1.); }`,
+`in vec2 k; out vec4 colour; uniform vec3 tone; uniform float time; uniform highp int mode; uniform vec2 wide;
+float hash(float n) { return fract(sin(n * 91.7) * 4375.85); }
+void main() {
+  if (mode == 0) { float a = pow(max(0., 1. - k.x * k.x), 2.2) * pow(1. - k.y, 1.7) * smoothstep(0., .01, k.y); colour = vec4(tone * a, 1.); return; }
+  if (mode == 2) { float a = smoothstep(1., .55, abs(k.x)) * pow(1. - k.y, 1.4); colour = vec4(tone * a, 1.); return; } // light that falls out of a door
+  float x = k.x * wide.x * 5.5, cell = floor(x), h = hash(cell), life = fract(time * (1.1 + h * .7) + h * 9.), high = 1. - life * life;
+  float drop = smoothstep(.1, .03, abs(fract(x) - .3 - h * .4)) * smoothstep(0., .02, k.y - high + .05) * smoothstep(.12, .0, k.y - high) * step(.3, hash(cell + floor(time * (1.1 + h * .7) + h * 9.)));
+  colour = vec4(tone, drop * .7);
+}`];
+/* Something in front of everything, with its own picture: the opened dial, and the dark it throws round itself. */
+export const OVER = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D picture; uniform float shown, far, ratio, squeeze; uniform vec2 middle;
+void main() { vec4 c = texture(picture, spot); vec3 lit = c.a > .001 ? pow(1. - exp(-c.rgb / c.a), vec3(1. / 2.2)) : vec3(0.);
+  float d = length((spot - middle) * vec2(ratio, 1. / mix(1., squeeze, .6))) / far, dark = .62 * smoothstep(1.2, .3, d);
+  float a = c.a + dark * (1. - c.a); colour = vec4(lit * c.a, a) * shown; }`];
 export const DOWN = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D from; uniform vec2 step_; uniform float first;
 void main() { vec3 c = texture(from, spot).rgb * 4.; c += texture(from, spot + step_).rgb + texture(from, spot - step_).rgb + texture(from, spot + step_ * vec2(1, -1)).rgb + texture(from, spot + step_ * vec2(-1, 1)).rgb; c /= 8.; if (first > .5) c = min(c, vec3(26.)); colour = vec4(c, 1.); }`];
 export const UP = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D from; uniform vec2 step_;

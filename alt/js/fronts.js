@@ -17,17 +17,18 @@ const tools = (mesh) => ({
 });
 const flat = (h, edge = 0.03) => [[0, edge], [edge, 0], [h - edge, 0], [h, edge]];
 
-/** Glass doors in brass, with the curtain and the light of the hall behind them. */
-function doors(mesh, { z, wide, tall, many, y = 0.12 }) {
-  const { block } = tools(mesh);
-  const each = wide / many;
-  mesh.as('window', LIT);
-  block(0, y, z, wide, tall, 0.06, 0.005);
-  mesh.as('metal', BRASS);
-  for (let i = 0; i <= many; i++) block(-wide / 2 + i * each, y, z + 0.06, 0.11, tall + 0.06, 0.12, 0.012);
-  for (let i = 0; i < many; i++) block(-wide / 2 + (i + 0.5) * each, y, z + 0.05, 0.05, tall, 0.08, 0.008);
-  for (const at of [0, tall - 0.04]) block(0, y + at, z + 0.06, wide + 0.1, 0.1, 0.12, 0.012);
-  for (let i = 0; i < many; i++) for (const side of [-1, 1]) mesh.at(M.move(-wide / 2 + (i + 0.5) * each + side * 0.12, y + 0.8, z + 0.15), (m) => m.tube([[0, 0, 0], [0, 0.56, 0]], [0.022, 0.022], 8));
+/** The glass beside the doors, in brass, with the curtain and the light of the hall behind it. The doors are in house-life.js. */
+function panels(mesh, { z, wide, tall, gap, y = 0.12 }) {
+  const { block } = tools(mesh), each = (wide - gap) / 2;
+  for (const side of [-1, 1]) {
+    const x = side * (gap + each) / 2;
+    mesh.as('window', LIT); block(x, y, z, each, tall, 0.06, 0.005);
+    mesh.as('metal', BRASS);
+    for (const k of [-1, 1]) block(x + (k * each) / 2, y, z + 0.06, 0.11, tall + 0.06, 0.12, 0.012);
+    block(x, y, z + 0.05, 0.05, tall, 0.08, 0.008);
+    for (const at of [0, tall - 0.04]) block(x, y + at, z + 0.06, each + 0.1, 0.1, 0.12, 0.012);
+  }
+  mesh.as('metal', BRASS); block(0, y + tall - 0.04, z + 0.06, gap, 0.1, 0.12, 0.012);
 }
 /** A frame for a photograph, with its own small lamp. */
 function frame(mesh, x, y, z) {
@@ -73,9 +74,9 @@ function lantern(mesh) {
   mesh.as('lamp', GLOW); slab(0, 3.67, 1, 9.64, 4.04, 1.72, flat(0.055, 0.01), 20);
   for (let i = 0; i < 9; i++) for (let k = 0; k < 2; k++) mesh.at(M.move(-3.6 + i * 0.9, 3.5, 1 + k * 1), (m) => m.ball(0.05, 10, 6));
   mesh.as('plaster', [0.2, 0.09, 0.045]); block(0, 0.1, 0.3, 5, 3.4, 0.1);
-  doors(mesh, { z: 0.48, wide: 4.2, tall: 2.9, many: 3 });
-  for (const side of [-1, 1]) frame(mesh, side * 3.55, 1.95, 0.46);
-  return { posters: [[-3.55, 1.95, 0.5], [3.55, 1.95, 0.5]], sign: { y: 4.72, z: 1.36, w: 3 } };
+  panels(mesh, { z: 0.48, wide: 4.2, tall: 2.9, gap: 1.9 });
+  for (const side of [-1, 1]) frame(mesh, side * 3.55, 2.09, 0.46);
+  return { posters: [[-3.55, 2.09, 0.5], [3.55, 2.09, 0.5]], sign: { y: 4.88, z: 1.36, w: 3 } };
 }
 
 /** Builds it and answers where its posters, its sign and its lamps are in the world. */

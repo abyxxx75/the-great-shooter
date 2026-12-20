@@ -36,7 +36,7 @@
   <section class="lake" aria-label="The lake" hidden>
     <div class="sky"></div>
     <ol class="prints"></ol>
-    <button class="gd-button gd-button-main gd-button-lg door" type="button">Go in</button>
+    <button class="door" type="button" aria-label="Go in"></button>
   </section>
 
   <section class="desk" aria-label="Console" hidden>
@@ -49,10 +49,7 @@
 </main>
 <dialog class="big-ring" aria-label="Go to"></dialog>
 <dialog class="viewer" aria-label="Photograph"></dialog>
-<div class="count" role="status" aria-label="The Great Shooter is loading">
-  <span class="count__number" aria-hidden="true">0</span>
-  <svg class="count__marks" aria-hidden="true"></svg>
-</div>
+<div class="opening" role="status" aria-label="The Great Shooter is loading"><i class="opening__sheen"></i></div>
 <canvas class="film-source" aria-hidden="true"></canvas>
 <p class="no-view" hidden>This browser cannot draw the 3D site. <a href="index.html">See the photographs in 2D</a></p>
 <noscript><p class="no-view">The 3D site needs JavaScript. <a href="index.html">See the photographs in 2D</a></p></noscript>

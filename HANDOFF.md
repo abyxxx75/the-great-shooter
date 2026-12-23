@@ -1,6 +1,6 @@
 # Handoff: The Great Shooter
 
-Last updated 2026-12-22.
+Last updated 2026-12-23.
 
 - **2D site:** the pages in the root folder. Finished for now: cinema, gallery console, Orange scale, our own sound for every gallery.
 - **Treasure hunt (2D):** `js/fireflies.js`. Fireflies lead to what is hidden, without words; finds light holes in the film edge. The console waits as a closed drawer under the film (`js/gallery-console.js`).
@@ -14,7 +14,7 @@ Last updated 2026-12-22.
 
 ## The critique plan (approved and built 2026-12-22, committed 2026-12-23, not live)
 
-The critique: https://claude.ai/artifact/QcNAYDqQztEezYzWGmoYUJ. Three steps, all on `rain-controls`, committed 2026-12-23 after his review, not pushed:
+The critique: https://claude.ai/artifact/QcNAYDqQztEezYzWGmoYUJ. Three steps, all on `rain-controls`, committed after his review and pushed there on 2026-12-23. Not merged into `main`, so not live:
 
 1. **Faster loading: built 2026-12-22.** See below.
 2. **Smooth on slow internet and weak devices: built 2026-12-22.** See "How the site adapts".
@@ -28,8 +28,8 @@ The critique: https://claude.ai/artifact/QcNAYDqQztEezYzWGmoYUJ. Three steps, al
 - **Animation timings:** 160, 280 and 480 ms from the design system, plus `--duration-long` 640 ms (a large thing that travels) and `--duration-scene` 960 ms (a scene that changes). They are set in `css/style.css` and again in `alt/journey.css`, because the 3D page does not load `style.css`. Scripts carry the same numbers. Two pairs must match: `CLOSES` in `js/cinema.js` with the curtain in `css/cinema.css`, and the wait in `js/games.js` with `unlock` in `css/gallery-effects.css`. Loops (reels, light sweep) and the opening flash keep their own times.
 
 ### Still open
-- Not tried on a real phone or on the live website. Weak devices were imitated on the Mac; the heaviest desktop case (3D cinema) held about 26 frames per second there, the rest about 30.
-- No longer used by any page: `alt/photos/*.jpg` (9.1 MB) and `alt/moon.png`. Delete only when Abubakar says so.
+- Not tried on a real phone or on the live website. Weak devices were only imitated on the Mac. The 3D cinema held about 26 frames per second there before the round of 23 December (see "How the site adapts"), the rest about 30. The frame rate was not measured again after it, only the work per picture.
+- Probably not needed either, waiting for his choice: `assets/video/hero-poster.jpg` (165 KB), `assets/logo/symbols.html` (22 KB), `previews/rain-controls/` (52 KB, kept off the site), and the helpers in `scripts/` with `Start Preview.cmd`.
 - `?bench` and `journey.cost/bench/room/inHall` are measuring aids and can stay or go.
 
 ### How the 3D site loads now
@@ -44,12 +44,13 @@ Two separate questions, never mixed: how fast is the line, and how strong is the
 - **The device, `alt/js/pace.js`:** measures what each picture costs the graphics chip. A weak device steps down a ladder: fewer pixels, then lighter effects, then a steady 30 frames per second. Motion runs on the clock, so its speed never changes. The lake and the cinema have their own ladders. A display that only does 30 (a phone saving power) is recognised and keeps full sharpness. `journey.pace` in the console shows the level.
 - **The 3D cinema** has its own lighter light program (`HALL_SOLID` in `shaders.js`), for less work; a comparison with the full program showed no difference beyond what two runs of the same code show.
 - The 2D pages held 60 frames per second even with four times the drawing, so they need no ladder.
+- **Less work in the 3D cinema (2026-12-23), same look.** What stands behind the console is not drawn (the scissor in the hall part of `paint`, `floorLine` in `house.js`), with 48 px to spare for the glow. The film is worked out only as large as its screen is in the picture (`wanted` in `main.js`, at most `FILM` = 720 in `theatre.js`), and its shake, scratches and dust are worked out once per picture (`VERTEX` in `js/cinema-screen.js`, shared with the 2D cinema). `madeFor` keeps grain and scratches the same size when the film is smaller. Work per picture at 1440x900, before and now: 37 and 32 ms at full sharpness, 28 and 21 at step 0.36, 24 and 17 at step 0.2.
 
 Measured on this Mac, desktop 1440x900 at double sharpness, before and now: cinema 43 and 60 frames per second, lake 53 and 60. With three times the drawing (an imitated weak device): cinema 19 and 25, phone-size cinema an uneven 43 and a steady 30. The slow-line lake loads 2.4 MB before and 1.5 MB now in its first 20 seconds.
 
 ### Lighter pictures
 - `alt/photos/<name>.webp` (3D) and `assets/photos/middle/<name>.webp` (2D pages, viewer) are 1200 px wide for portraits, 1600 for landscapes, WebP quality 0.84, Display P3 kept. The original JPEGs in `assets/photos/` are untouched. A new photograph needs both copies.
-- No longer used by the pages: `alt/photos/*.jpg` and `alt/moon.png`.
+- The old JPEG copies in `alt/photos/` and `alt/moon.png` (9.4 MB, used by no page) were deleted on 2026-12-23. They are still in git's history.
 - `vercel.json` lets browsers keep `assets/`, `alt/photos/` and `alt/sounds/` for a year, so a changed file there needs a new name. `alt/rooms/` and `alt/dial/` are left out because their files are remade under the same names.
 
 ### Measured on a slow line (1.6 Mbps), 1440x900, middle of three runs
@@ -67,6 +68,8 @@ He reviewed the build: "Everything is okay", and asked for a commit. Two last ch
 - **Loading animation.** He loves it, but it still had traces of the egg. In the lens, the one solid glow is now a row of seven far lights that go from soft rings to points (`.lens__light` in `alt/journey.css`, places set in `alt/index.html`). In the 2D to 3D switch, the sun has no white disc any more: a small bright point with fine star rays (`WHITE` and `paintStar` in `js/sunlight.js`). Rule: light is points, rings and rays, never one solid ball.
 - **Button words.** The second state of the full resolution button now says "View in optimized resolution".
 - Filmed on the Mac: opening on desktop, phone size and reduced motion; the switch from the 2D home page on desktop.
+- **Local preview:** start it with `python3 .preview/serve.py 5180` (not in git), not with `python3 -m http.server`. The plain server let the browser keep old scripts for hours, so he still saw the old button words after a refresh. The new one always serves the newest files.
+- He then asked to finish everything, clear redundant files and push. "Push to GitHub" was read as `rain-controls` only; going live (merging into `main`) is his decision.
 
 ## Review rounds of 22 December 2026 (reviewed and accepted 23 December)
 
@@ -78,4 +81,4 @@ Second round:
 - **Opening.** Option A, livelier: a lens focus ring turns and pulls the camera into focus (`alt/js/opening.js`, `.lens` in `alt/index.html`, `alt/journey.css`). No shutter blades, he dislikes those. With reduced motion it only fades.
 - `alt/js/ideas.js` and the `?windows=` and `?opening=` links are gone.
 - Checked in the browser on the Mac: windows in all four lights and at 390, 375 and 360 wide, pressing a window, opening on desktop, phone and reduced motion, sound on and off on the gallery pages and at the lake. Not checked: a real phone, the live website, the photographs in the windows' reflection in the water.
-- Not answered: pushing to `rain-controls`, access to the `sound-candidates` folder, deleting the unused `alt/photos/*.jpg`.
+- Not answered: access to the `sound-candidates` folder.

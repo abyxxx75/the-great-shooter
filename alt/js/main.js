@@ -30,10 +30,10 @@ import { createRoom, ROOMS } from './room.js';
 import { makePace } from './pace.js';
 import { createRoomSwitch, lastRoom } from './room-switch.js';
 import { createStudio, PORT, RING, SHUTTER } from './studio.js';
-import { createTheatre } from './theatre.js';
+import { createTheatre, FILM } from './theatre.js';
 import { createViewer } from './viewer.js';
 import { createWorld, layWay } from './world.js';
-import { fullResolution, onResolution } from '../../js/full-resolution.js';
+import { fullResolution, onResolution, sharpest } from '../../js/full-resolution.js';
 
 const $ = (selector) => document.querySelector(selector);
 const asked = new URLSearchParams(location.search);
@@ -1079,9 +1079,20 @@ async function start() {
       view.matrix = M.by(M.move(-side * t, (-(middle - eye[1]) / (far * tan)) * t, 0), view.matrix);
       if (curtainUp && since > (still() ? 0 : 2.5)) { curtainUp(); curtainUp = null; $('.desk').classList.remove('is-low'); }
       theatre.step(seconds);
-      film.fill($('.film-source'));
+      // The film gets the points that its screen has in this picture, and no more: a weak computer then works out a smaller one.
+      const source = $('.film-source'), wanted = Math.min(FILM, Math.ceil(((HALL.screen.w / (2 * far * tan * size.aspect)) * innerWidth * size.dpr * 1.15) / sharpest(1.5) / 8) * 8);
+      if (source.offsetWidth !== wanted) source.style.width = `${wanted}px`;
+      film.fill(source);
       finish.stage.open();
-      hall.draw(view, time, theatre.state, film, seconds);
+      // What stands behind the console is never drawn. A little more than its edge is, for the glow.
+      const box = $('.desk').getBoundingClientRect(), spare = 48;
+      const low = deskHigh ? clamp((innerHeight - box.top - spare) / innerHeight) : 0;
+      const right = deskHigh ? 1 : clamp((box.left + spare) / innerWidth);
+      const { width: across, height: tall } = finish.stage;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, Math.floor(low * tall), Math.ceil(right * across), tall);
+      hall.draw(view, time, theatre.state, film, seconds, low ? 1 - (box.top / innerHeight) * 2 : -1);
+      gl.disable(gl.SCISSOR_TEST);
       look_.flash = 0.96 * (1 - smooth(0, 1.1, since)) * (still() ? 0 : 1);
       look_.gain = 1; look_.bloom = 0.2; look_.vignette = 0.5;
       dial.show({ angle, place: 'cinema', text: 'Cinema', first: true, last: true });

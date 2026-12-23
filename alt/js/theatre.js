@@ -5,6 +5,8 @@ import { REELS } from '../../js/reels.js';
 import { sound } from '../../js/sound.js';
 import { createSong } from './song.js';
 
+/** The width of the film in pixels, where its screen is large enough for that. */
+export const FILM = 720;
 const PACE = 0.5;
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -13,7 +15,7 @@ export function createTheatre({ desk, canvas, still }) {
   let wants = { open: 0, house: 1, lit: 0 };
   const colour = (text) => text.split(' ').map((v) => Math.max(0.03, (Number(v) / 255) ** 2.2));
   let light = state.light;
-  const screen = createScreen(canvas, { onPhoto: (photo) => { if (photo.light) light = colour(photo.light); } });
+  const screen = createScreen(canvas, { madeFor: FILM, onPhoto: (photo) => { if (photo.light) light = colour(photo.light); } });
   const song = createSong();
   let inside = false;
   let volume = 0.6;

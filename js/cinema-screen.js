@@ -4,39 +4,60 @@ import { keepFitted, sharpest } from './full-resolution.js';
 import { screenPhotograph } from './photographs.js';
 import { REELS } from './reels.js';
 
+const HASH = 'float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }';
+/* What is the same for the whole picture is worked out here, once: how it shakes, its scratches (place, strength) and its
+   dust (place, stretch, strength). */
+const VERTEX = `#version 300 es
+uniform float film, time;
+flat out vec2 shake, dim;
+flat out vec2 scratch[4];
+flat out vec4 dust[7];
+${HASH}
+void main() {
+  gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1., 0., 1.);
+  float beat = floor(time * 16.); // old film has sixteen pictures a second
+  shake = (vec2(hash(vec2(beat, 1.)), hash(vec2(beat, 2.))) - .5) * vec2(.0016, .0028) * film; // it shakes in its gate
+  dim = vec2(beat, 1. - hash(vec2(beat, 60.)) * .09);
+  for (int n = 0; n < 4; n++) { // scratches stay a while and tremble
+    float i = float(n), life = sin(time * (.5 + i * .23) + i * 2.4);
+    float at = .12 + .24 * i + .05 * sin(time * .4 + i * 3.) + (hash(vec2(beat, i)) - .5) * .003;
+    scratch[n] = vec2(at, (mod(i, 2.) < .5 ? .34 : -.3) * hash(vec2(beat, i + 9.)) * step(-.1, life));
+  }
+  for (int n = 0; n < 7; n++) { // dust, and now and then a hair
+    float i = float(n);
+    dust[n] = vec4(hash(vec2(beat, i + 30.)), hash(vec2(beat, i + 40.)), mix(1., .24, step(.8, hash(vec2(beat, i + 50.)))), mod(i, 3.) < .5 ? -.5 : .5);
+  }
+}`;
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D now, after;
-uniform vec2 size;
+uniform vec2 size, marks; // the picture in points, and the size that its grain and its marks are made for
 uniform vec4 fit; // ratio and place in the photograph, of this one and the next
-uniform float go, film, flare, time;
+uniform float go, film, flare;
+flat in vec2 shake, dim;
+flat in vec2 scratch[4];
+flat in vec4 dust[7];
 out vec4 paint;
-float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+${HASH}
 vec3 photo(sampler2D from, vec2 p, float ratio, float place) {
   float s = size.x / size.y;
   vec2 part = ratio < s ? vec2(1., ratio / s) : vec2(s / ratio, 1.);
-  return texture(from, clamp(p * part + (1. - part) * place, .002, .998)).rgb;
+  float finer = log2(float(textureSize(from, 0).x) * part.x / size.x) - .6; // a much smaller picture takes a smaller photograph
+  return textureLod(from, clamp(p * part + (1. - part) * place, .002, .998), max(finer, 0.)).rgb;
 }
 void main() {
   vec2 glass = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size;
-  float beat = floor(time * 16.); // old film has sixteen pictures a second
-  vec2 p = glass + (vec2(hash(vec2(beat, 1.)), hash(vec2(beat, 2.))) - .5) * vec2(.0016, .0028) * film; // it shakes in its gate
+  vec2 p = glass + shake;
   float y = p.y - go * 1.04;
   vec3 tint = y > 0. ? photo(now, vec2(p.x, y), fit.x, fit.y) : y > -.04 ? vec3(.02, .008, 0.) : photo(after, vec2(p.x, y + 1.04), fit.z, fit.w);
+  if (film < .001) { paint = vec4(mix(tint, vec3(1., .86, .66), flare), 1.); return; } // the plain photograph
 
   float light = dot(tint, vec3(.3, .59, .11));
   vec3 faded = mix(tint, light * vec3(1.16, .9, .62), .52) * .9 + vec3(.085, .045, .02); // a warm print that has aged
-  faded += (hash(floor(gl_FragCoord.xy / 1.5) + beat * 17.) - .5) * .13;
-  for (float i = 0.; i < 4.; i++) { // scratches stay a while and tremble
-    float life = sin(time * (.5 + i * .23) + i * 2.4);
-    float at = .12 + .24 * i + .05 * sin(time * .4 + i * 3.) + (hash(vec2(beat, i)) - .5) * .003;
-    faded += (mod(i, 2.) < .5 ? .34 : -.3) * hash(vec2(beat, i + 9.)) * step(-.1, life) * smoothstep(1.4 / size.x, 0., abs(glass.x - at));
-  }
-  for (float i = 0.; i < 7.; i++) { // dust, and now and then a hair
-    vec2 away = (glass - vec2(hash(vec2(beat, i + 30.)), hash(vec2(beat, i + 40.)))) * size;
-    faded += (mod(i, 3.) < .5 ? -.5 : .5) * smoothstep(2.6, 1., length(away * vec2(1., mix(1., .24, step(.8, hash(vec2(beat, i + 50.)))))));
-  }
-  faded *= 1. - hash(vec2(beat, 60.)) * .09;
+  faded += (hash(floor(gl_FragCoord.xy * marks / size / 1.5) + dim.x * 17.) - .5) * .13;
+  for (int i = 0; i < 4; i++) faded += scratch[i].y * smoothstep(1.4 / marks.x, 0., abs(glass.x - scratch[i].x));
+  for (int i = 0; i < 7; i++) faded += dust[i].w * smoothstep(2.6, 1., length((glass - dust[i].xy) * marks * vec2(1., dust[i].z)));
+  faded *= dim.y;
   faded *= 1. - .34 * pow(length(glass * 2. - 1.) * .74, 3.);
   paint = vec4(mix(mix(tint, faded, film), vec3(1., .86, .66), flare), 1.);
 }`;
@@ -49,11 +70,11 @@ export const holdOf = (pace) => 2 + (1 - pace) ** 2 * 14;
 export const STOPS = 0.02; // below this pace the film stands still
 
 /** Draws with the graphics card. Null where the browser cannot. */
-function createFilm(canvas) {
+function createFilm(canvas, madeFor) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
   if (!gl) return null;
   const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
@@ -74,14 +95,17 @@ function createFilm(canvas) {
       const texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
-      for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+      for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+      gl.generateMipmap(gl.TEXTURE_2D);
       return texture;
     },
     drop: (texture) => gl.deleteTexture(texture),
     resize: () => gl.viewport(0, 0, canvas.width, canvas.height),
     draw(here, after, values) {
       [here, after].forEach((photo, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, photo.picture); });
+      const finer = madeFor ? madeFor / canvas.clientWidth : 1;
       set('size', canvas.width, canvas.height);
+      set('marks', canvas.width * finer, canvas.height * finer);
       for (const [name, value] of Object.entries(values)) set(name, ...[value].flat());
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
@@ -105,10 +129,11 @@ function createPlainFilm(canvas) {
   };
 }
 
-/** `onPhoto` is called with every new photograph and the colour of the light it throws. */
-export function createScreen(canvas, { onPhoto }) {
+/** `onPhoto` is called with every new photograph and the colour of the light it throws. `madeFor`: the width in pixels that the
+    grain and the scratches are made for, where the canvas itself may be smaller. */
+export function createScreen(canvas, { onPhoto, madeFor }) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const film = createFilm(canvas) ?? createPlainFilm(canvas);
+  const film = createFilm(canvas, madeFor) ?? createPlainFilm(canvas);
   const photos = new Map();
   function load(file) {
     if (photos.has(file)) return photos.get(file);

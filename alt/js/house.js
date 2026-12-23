@@ -191,14 +191,18 @@ export function createHall(engine, cloth, programs) {
   const beam = engine.shape({ points: cone, shares: [3, 2] });
   const beamProgram = programs.beam, solid = engine.program('hall', ...HALL_SOLID);
 
+  /** How high on the screen a row of seats reaches, from -1 to 1. */
+  const topOf = (view, at) => Math.max(...[-0.4, 0.3].map((deep) => { const [, y, , w] = M.point(view.matrix, [x, at[13] + 1.24, at[14] + deep]); return w > 0.05 ? y : 1; }));
+
   let turned = 0;
   return {
-    /** `state`: open 0..1 is the curtain, house 0..1 the lights in the room, lit 0..1 the film; speed turns the reels. */
-    draw(view, time, state, film, seconds) {
+    /** `state`: open 0..1 is the curtain, house 0..1 the lights in the room, lit 0..1 the film; speed turns the reels.
+        `floorLine`: what is below it on the screen (-1 at the bottom, 1 at the top) lies behind the console. */
+    draw(view, time, state, film, seconds, floorLine = -1) {
       const shared = { view: view.matrix, eye: view.eye, time, cloth, scene: 2, mirror: 0, hall: state.house, screenAt: [x, screen.y, screen.z + 0.1], screenLight: state.light, screenLit: state.lit, stretch: [1, 1, 1], gain: 1, lamps: 1, engrave: 0, sunDir: [0, 1, 0], keyDir: [0, 1, 0], lampAt: new Float32Array(12) };
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
       // The nearest things first: what they cover is then never worked out.
-      const seen = rows.filter((at) => at[14] < view.eye[2] - 0.5).reverse();
+      const seen = rows.filter((at) => at[14] < view.eye[2] - 0.5 && topOf(view, at) > floorLine).reverse();
       solid.use(shared);
       for (const at of seen) { solid.set({ model: at }); row.draw(); }
       turned += seconds * state.speed * 2.2;

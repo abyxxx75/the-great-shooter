@@ -179,7 +179,10 @@ export function createEngine(canvas) {
       fill(next) {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip);
-        gl.texImage2D(gl.TEXTURE_2D, 0, format, gl.RGBA, gl.UNSIGNED_BYTE, next);
+        const w = next.naturalWidth || next.width, h = next.naturalHeight || next.height;
+        // The same size again: the new points go where the old ones were.
+        if (w && w === item.width && h === item.height) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, next);
+        else { gl.texImage2D(gl.TEXTURE_2D, 0, format, gl.RGBA, gl.UNSIGNED_BYTE, next); item.width = w; item.height = h; }
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         if (mips) gl.generateMipmap(gl.TEXTURE_2D);
       },

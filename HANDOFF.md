@@ -9,12 +9,12 @@ Last updated 2026-12-23.
 - **Its mechanics:** the ring round the lens turns with the sun and can be taken anywhere (`alt/js/studio.js`, `stepAngle` in `main.js`). The shutter is drawn by a shader, ten curved blades on pins (`IRIS` in `shaders.js`, timing in `lens.js`). The number of photographs stands on two rolling drums, at the back and in the front window, on narrow pages in the small window (`counter.js`).
 - **The room behind it:** darkroom or photo studio; the visitor swaps them with one icon without words (`room-switch.js`) in the round window at the front of the camera (`PORT` in `studio.js`), and the choice is remembered. After a change of a room's shapes or lamps its stored light must be calculated again with `bake.mjs`.
 - **The 3D button** steps aside while the film menu is open and at the footer.
-- **Branch:** `main` is the live site and holds everything (since 2026-12-20); a push to it goes live by itself on Vercel. `rain-controls` is the working branch; a push to it gives a Preview. `.vercelignore` keeps `previews/` and this note off the site.
+- **Branch:** `main` is the live site and holds everything (rain-controls was last merged into it on 2026-12-23); a push to it goes live by itself on Vercel. `rain-controls` is the working branch; a push to it gives a Preview. `.vercelignore` keeps `previews/` and this note off the site.
 - **Sounds:** `assets/sounds/<gallery>-piece.m4a` (music, both cinemas and the Music knob) and `<gallery>-place.m4a` (gallery pages and the lake), all made by us and wired through `js/pieces.js`. No found music is left. Their source is `../sound-candidates/tools/gallery-sounds.mjs`. Files in `assets/` are cached for a year, so a changed sound needs a new file name.
 
-## The critique plan (approved and built 2026-12-22, committed 2026-12-23, not live)
+## The critique plan (approved and built 2026-12-22, live since 2026-12-23)
 
-The critique: https://claude.ai/artifact/QcNAYDqQztEezYzWGmoYUJ. Three steps, all on `rain-controls`, committed after his review and pushed there on 2026-12-23. Not merged into `main`, so not live:
+The critique: https://claude.ai/artifact/QcNAYDqQztEezYzWGmoYUJ. Three steps, all on `rain-controls`, committed after his review and merged into `main` on 2026-12-23 at his request:
 
 1. **Faster loading: built 2026-12-22.** See below.
 2. **Smooth on slow internet and weak devices: built 2026-12-22.** See "How the site adapts".
@@ -29,7 +29,7 @@ The critique: https://claude.ai/artifact/QcNAYDqQztEezYzWGmoYUJ. Three steps, al
 
 ### Still open
 - Not tried on a real phone or on the live website. Weak devices were only imitated on the Mac. The 3D cinema held about 26 frames per second there before the round of 23 December (see "How the site adapts"), the rest about 30. The frame rate was not measured again after it, only the work per picture.
-- Probably not needed either, waiting for his choice: `assets/video/hero-poster.jpg` (165 KB), `assets/logo/symbols.html` (22 KB), `previews/rain-controls/` (52 KB, kept off the site), and the helpers in `scripts/` with `Start Preview.cmd`.
+- The last unused files (`assets/video/hero-poster.jpg`, `assets/logo/symbols.html`, `previews/rain-controls/`) were deleted on 2026-12-23. `scripts/` and `Start Preview.cmd` stay: they start the site on a computer.
 - `?bench` and `journey.cost/bench/room/inHall` are measuring aids and can stay or go.
 
 ### How the 3D site loads now
@@ -69,7 +69,7 @@ He reviewed the build: "Everything is okay", and asked for a commit. Two last ch
 - **Button words.** The second state of the full resolution button now says "View in optimized resolution".
 - Filmed on the Mac: opening on desktop, phone size and reduced motion; the switch from the 2D home page on desktop.
 - **Local preview:** start it with `python3 .preview/serve.py 5180` (not in git), not with `python3 -m http.server`. The plain server let the browser keep old scripts for hours, so he still saw the old button words after a refresh. The new one always serves the newest files.
-- He then asked to finish everything, clear redundant files and push. "Push to GitHub" was read as `rain-controls` only; going live (merging into `main`) is his decision.
+- He then asked to finish everything, clear redundant files and push. "Push to GitHub" was read as `rain-controls` only; the same day he approved deleting the last leftovers and merging into `main`.
 
 ## Review rounds of 22 December 2026 (reviewed and accepted 23 December)
 

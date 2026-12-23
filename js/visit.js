@@ -9,6 +9,9 @@ export const visit = {
   },
 };
 
+/** The page that shows this one in a frame: the cinema opens over the page it was entered from (js/way-in.js). */
+export const host = window.parent === window ? null : window.parent.tgsCinema ?? null;
+
 /** Calls back when the browser brings this page back just as it was left, for example with Back. Other pages may have
     changed what `visit` holds since then. */
 export function onReturn(callback) {

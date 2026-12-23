@@ -50,7 +50,7 @@ const SOFT = 8; // how quickly the film follows; more is quicker
   let aim = 0; // the photograph the film rests on or is running to
   const count = frames.length;
   const mod = (value, size) => ((value % size) + size) % size;
-  hint.textContent = 'Scroll, or press a photograph to bring it up. After the last one comes the first again. Arrow keys also move through the photographs. Under Orange scale, press and rub a negative to develop it.';
+  hint.textContent = 'Scroll, or press a photograph to bring it up. After the last one comes the first again. Arrow keys also move through the photographs. With Real colour off, press and rub a negative to develop it.';
   const getState = () => {
     const x = filmX();
     const { start, travel, cards } = geometry;
@@ -251,7 +251,7 @@ const SOFT = 8; // how quickly the film follows; more is quicker
     });
   }
 
-  // The controls come and go from the footer, and on a phone they change the gallery's layout above it.
+  // Orange scale in the footer may change the gallery's layout above it.
   effects.listen(() => {
     const before = run.getBoundingClientRect().bottom;
     measure();

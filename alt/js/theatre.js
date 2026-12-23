@@ -1,8 +1,7 @@
 /* What you can hold in the cinema: the film, the console and the sound of the 2D site, for the hall in house.js. */
 import { createScreen, holdOf, STOPS } from '../../js/cinema-screen.js';
-import { createKnob, createLever, createVolume } from '../../js/console.js';
+import { createKnob, createLever, createMute, createVolume } from '../../js/console.js';
 import { REELS } from '../../js/reels.js';
-import { sound } from '../../js/sound.js';
 import { createSong } from './song.js';
 
 /** The width of the film in pixels, where its screen is large enough for that. */
@@ -21,13 +20,11 @@ export function createTheatre({ desk, canvas, still }) {
   let volume = 0.6;
 
   const speed = createKnob({ name: 'Speed', value: still() ? 0 : PACE, onChange: screen.setPace, say: (pace) => (pace > STOPS ? `${Math.round(holdOf(pace))} s a photo` : 'Stopped') });
-  const music = createVolume({ name: 'Music', value: volume, keptAs: 'music', onChange: (value) => { volume = value; song.setMusic(value); } });
+  const music = createVolume({ name: 'Music', value: volume, keptAs: 'cinema-music', onChange: (value) => { volume = value; song.setMusic(value); } });
   const real = createLever({ name: 'Real colour', on: false, onChange: (on) => screen.setFilmLook(!on) });
-  const heard = createLever({ name: 'Sound', on: !sound.isMuted(), onChange: (on, byHand) => { if (byHand) sound.setMuted(!on); } });
-  sound.listen(() => heard.set(!sound.isMuted()));
   const [left, right] = desk.querySelectorAll('.desk__side');
   left.append(real.element, speed.element);
-  right.append(music.element, heard.element);
+  right.append(music.element, createMute().element);
 
   let showing = null;
   const tins = REELS.map(({ id, name, photos }) => {

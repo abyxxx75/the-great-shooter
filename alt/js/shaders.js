@@ -611,9 +611,6 @@ void main() {
   gl_PointSize = clamp(pixels * .012 * (.5 + seed.w) / max(d, .2), 1., 22.);
   tint = vec4(tone * (.4 + flick), smoothstep(.2, 1.2, d) * smoothstep(span.z * 1.9, span.z, d) * (.25 + .5 * flick));
 }`, `in vec4 tint; out vec4 colour; void main() { float a = smoothstep(.5, .0, length(gl_PointCoord - .5)) * tint.a; colour = vec4(tint.rgb * a, a); }`];
-/* Sunlight behind the open blades: the way to the 2D site. */
-export const SUNLIT = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D cloth; uniform vec2 ratio, middle_; uniform float time, strong;
-void main() { vec2 p = (spot - middle_) * ratio; float r = length(p); float n = texture(cloth, p * .3 + time * .01).r; colour = vec4((vec3(2.6, 1.05, .2) * exp(-r * r * 6.) + vec3(1.3, .36, .03) * (.6 + n * .8) + vec3(6., 4.4, 2.5) * exp(-r * r * 34.)) * strong, 1.); }`];
 /* The boards of the table run towards you. No two are as wide, as dark or cut from the same place of a trunk. */
 const BOARDS = `
 float chance(float n) { return fract(sin(n * 91.345 + 4.1) * 47453.5453); }

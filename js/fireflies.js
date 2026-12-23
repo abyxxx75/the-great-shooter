@@ -14,28 +14,23 @@ const mix = (a, b, t) => a + (b - a) * t;
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const one = (query) => document.querySelector(query);
-const played = () => effects.on('controls');
+const played = () => effects.on('hue');
 
 /* `at()` is where it is (nothing while it cannot be used), `round` its corners, `later` puts it behind the others,
    `click`, `press` and `over` are the part of the page that counts as finding it, `done()` finds it by its effect. */
 const FINDS = [
   { id: 'menu', at: () => one('.film-menu__edge') && new DOMRect(0, 0, 14, 132), round: 2, later: 500, done: () => one('.film-menu.is-open') },
   { id: 'lens', at: () => { const lens = one('.series__lens'); return lens && lens.offsetWidth < 320 ? lens : null; }, click: '.collection-hero-stage' },
-  { id: 'console', at: () => (played() ? null : handle() ?? one('.orange-scale')), round: 12, done: played },
+  { id: 'console', at: () => (played() ? null : one('.orange-scale')), round: 12, done: played },
   { id: 'develop', at: () => played() && one('.collection-frame'), round: 12, press: '.collection-gallery__viewport' },
   { id: 'roll', at: () => played() && found.has('develop') && one('.secret-hole'), round: 4, click: '.secret-hole' },
-  { id: 'cinema', at: () => one('.way') ?? one('.tool--reel:not([aria-disabled="true"])'), round: 24, done: () => visit.get('cinema-from') },
+  { id: 'cinema', at: () => one('.way') ?? one('.tool--reel:not([aria-disabled="true"])'), round: 24, done: () => visit.get('cinema-seen') },
   { id: 'moon', at: () => one('.footer__arc a[href="night.html"]'), round: 16, over: '.footer__arc a[href="night.html"]' },
   { id: 'deep', at: () => one('.top-bar:not(.is-at-footer) .sun-switch'), round: 22, later: 420, click: '.sun-switch' },
 ];
 let found = new Set(visit.get('finds') ?? []);
 let lit = new Set(found); // the holes that glow: a new find has to fly there first
 
-/** The brass handle of the drawer, while it is on screen. */
-function handle() {
-  const box = one('.drawer')?.getBoundingClientRect();
-  return box?.width && box.bottom > 0 && box.top < innerHeight ? new DOMRect(box.left + box.width / 2 - 52, box.top + 4, 104, 24) : null;
-}
 function place(find) {
   const part = find.at();
   const box = part && (part.getBoundingClientRect?.() ?? part);
@@ -223,7 +218,7 @@ export function createFireflies() {
       const now_ = place(FINDS.find(({ id }) => id === target.id));
       if (now_) Object.assign(target, now_);
     }
-    const busy = pressed || quiet < 0.6 || !target || one('.film-menu.is-open') || one('.way-in');
+    const busy = pressed || quiet < 0.6 || !target || one('.film-menu.is-open') || one('.way-in, .cinema-frame');
     presence += ((busy ? 0 : 1) - presence) * (1 - Math.exp(-seconds * (busy ? 8 : 2.4)));
     c.clearRect(0, 0, size.w, size.h);
     drawFilm(still.matches ? 0 : time);

@@ -227,3 +227,7 @@ body:has(> .film-menu.is-open) > .top-bar .top-bar__logo{ opacity:1; visibility:
 
 /* The light that takes the whole screen on the way into the cinema (js/way-in.js). */
 .way-in{ position:fixed; inset:0; z-index:999; pointer-events:none; }
+/* The cinema over the page it was entered from. The page behind keeps its height and rests. */
+.cinema-frame{ position:fixed; inset:0; z-index:998; width:100%; height:100%; border:0; background:var(--gd-color-ground-deep); }
+.has-cinema{ overflow:hidden; }
+.has-cinema body > :is(main, footer){ content-visibility:hidden; }

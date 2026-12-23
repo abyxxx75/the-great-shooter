@@ -89,7 +89,7 @@ function flat(mesh, w, h, y, z, [u0, v0, u1, v1] = [0, 0, 1, 1]) {
 
 export function createStudio(engine, cloth, programs, lens, room) {
   const { gl } = engine;
-  const P = { backdrop: engine.program('backdrop', ...S.BACKDROP), table: engine.program('table', ...S.TABLE), iris: engine.program('iris', ...S.IRIS), sunlit: engine.program('sunlit', ...S.SUNLIT), display: engine.program('display', ...S.DISPLAY), solid: programs.solid };
+  const P = { backdrop: engine.program('backdrop', ...S.BACKDROP), table: engine.program('table', ...S.TABLE), iris: engine.program('iris', ...S.IRIS), display: engine.program('display', ...S.DISPLAY), solid: programs.solid };
   const mesh = new Mesh();
   const put = (matrix, build) => mesh.at(matrix, build);
   const plan = (w, d) => roundRect(w, d, d / 2 - 0.001, 22);
@@ -196,7 +196,6 @@ export function createStudio(engine, cloth, programs, lens, room) {
   const dome = (radius, z, high) => engine.solid(new Mesh().as('glass').lathe(Array.from({ length: 13 }, (_, i) => { const r = (i / 12) * radius; return [r, z + high * Math.sqrt(Math.max(0, 1 - (r / radius) ** 2 * 0.86))]; }), { around: 64, soft: true }));
   const sunBead = engine.solid(new Mesh().as('lamp', [9, 4.6, 1.5]).ball(0.05));
   const glasses = [dome(0.63, 0.99, 0.2), dome(0.775, 1.18, 0.3)];
-  const hole = engine.solid(new Mesh().lathe([[0, PREVIEW_AT.z], [PREVIEW_AT.radius, PREVIEW_AT.z]], { around: 48 }));
   const table = engine.shape({ points: [[-1, 30], [1, 30], [1, BOARD[1]], [-1, 30], [1, BOARD[1]], [-1, BOARD[1]]].flatMap(([side, z]) => [side * BOARD[2], FLOOR, z]), shares: [3] });
   const names = engine.picture(drawRing());
   const logo = engine.picture(null);
@@ -207,24 +206,18 @@ export function createStudio(engine, cloth, programs, lens, room) {
     counter,
     /** What the screen writes over its picture. */
     write(name, value) { overlay.fill(drawMarks(name, value)); },
-    /** Sunlight over the whole picture, to be seen through the lens. `middle` is where the lens is. */
-    sunlight(view, { time, middle, strong }) {
-      gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-      P.sunlit.use({ cloth, time, strong, middle_: middle, ratio: view.aspect > 1 ? [view.aspect, 1] : [1, 1 / view.aspect] });
-      engine.cover();
-    },
     /** `spin` is how far the camera is turned, `open` 0..1 the iris, `pressed` the shutter, `held` changes its word, `glow` is
         its light. `back` tells how the controls on its back stand (`play`) and what its screen shows. What was drawn before
-        shows `through` the lens or, at the end of a flight, through the screen. */
+        shows `through` the screen at the end of a flight. */
     draw(view, light, { time, model, spin, open, pressed, through, lift, ring, held, glow, back, pixel, swap }) {
       const narrow = view.aspect < 0.8 ? 1 : 0, { play } = back, { swing, out } = play.screen;
       const shared = { ...light, view: view.matrix, eye: view.eye, time, cloth, scene: 0, mirror: 0, stretch: [1, 1, 1], names, logo, marks: rear.ringMarks, bead: light.angle, engrave: ring, lamps: 1, hall: 0, ...rear.shade, out_: out, chosen: -9, warm: 0, faint: 0, pushed: 0 };
       const hidden = M.all(model, behind)[10] < -0.35 && !through; // turned away: nothing of the back can be seen
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
-      if (through) { // keep what is already behind the open blades
+      if (through) { // keep what is already behind the screen
         gl.colorMask(false, false, false, false);
-        P.solid.use(shared, { model: through === 'lens' ? model : M.by(model, swing) });
-        (through === 'lens' ? hole : rear.screen).draw();
+        P.solid.use(shared, { model: M.by(model, swing) });
+        rear.screen.draw();
         gl.colorMask(true, true, true, true);
       }
       const onBack = (base) => {

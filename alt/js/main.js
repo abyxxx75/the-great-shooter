@@ -1,7 +1,7 @@
 /* The journey: the camera, the lake and the picture house, one after the other. This file knows where you are, moves
    you, and tells the others what to draw. Each part also opens by itself: ?at=lake, ?at=house, ?at=cinema, &light=night. */
 import { createSpotlight } from '../../vendor/great-designer-ds/dist/effects/index.js';
-import { effects } from '../../js/effects.js';
+import { createOrangeScaleButton, effects } from '../../js/effects.js';
 import { loadSound } from '../../js/recordings.js';
 import { REELS } from '../../js/reels.js';
 import { sound, speaker } from '../../js/sound.js';
@@ -96,7 +96,7 @@ async function start() {
 
   /* ---------- where you are ---------- */
   let at = 'loading'; // then 'camera', 'flight', 'lake', 'enter', 'hall'
-  let flight = null; // which way it goes: 'in' to the lake through the screen, 'out' of it again, 'flat' through the lens to the 2D site
+  let flight = null; // which way it goes: 'in' to the lake through the screen, 'out' of it again
   let since = 0; // seconds in this part
   let held = null; // for looking at one moment of the flight
   let time = 0;
@@ -106,7 +106,7 @@ async function start() {
   let holding = null; // the sun, held by hand
   let s = 0, speed = 0, goal = 0; // along the avenue: 0 the pier, 1 to n the photographs, n + 1 the picture house
   let goIn = false;
-  let dim = 1, dimGoal = 1, flash = 0, soft = 0, softGoal = 0, orange = effects.on('controls') ? 1 : 0;
+  let dim = 1, dimGoal = 1, flash = 0, soft = 0, softGoal = 0, orange = effects.on('hue') ? 1 : 0;
   let look = { x: 0, y: 0, vx: 0 }; // where you turn your head
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   let photos = [];
@@ -123,7 +123,7 @@ async function start() {
 
   const FINEST = { camera: 3, lake: 1.6, hall: 2 }; // points of the picture to one of the page, at most
   let drawn = 'camera'; // what is on the screen now, and so how sharp it may be
-  const roomOf = (place) => (place === 'hall' ? 'hall' : place === 'loading' || place === 'camera' || (place === 'flight' && flight?.kind === 'flat') ? 'camera' : 'lake');
+  const roomOf = (place) => (place === 'hall' ? 'hall' : place === 'loading' || place === 'camera' ? 'camera' : 'lake');
   function go(next) { at = next; since = 0; if (roomOf(at) !== drawn) { drawn = roomOf(at); pace.enter(drawn); measure(); } document.body.dataset.at = next; parts(); }
   function parts() {
     $('.ring-names').hidden = at !== 'camera';
@@ -319,13 +319,22 @@ async function start() {
   function goTo(id) {
     const next = PLACES.find((one) => one.id === id);
     const arrive = async () => {
-      if (at === 'hall') { theatre?.leave(); await fade(1); go('lake'); s = goal = id === 'start' || next ? 0 : house(); speed = 0; if (next && next !== place) { place = next; angle = angleGoal = next.angle; turning = 0; rise(0.4); } if (id !== 'start') await fade(0); }
+      if (at === 'hall' && id === 'start') { theatre?.leave(); await toCamera(); return; }
+      if (at === 'hall') { theatre?.leave(); await fade(1); go('lake'); s = goal = next ? 0 : house(); speed = 0; if (next && next !== place) { place = next; angle = angleGoal = next.angle; turning = 0; rise(0.4); } await fade(0); }
       if (next) choose(next);
       if (id === 'cinema') { if (at !== 'lake') return; goIn = true; if (house() - s > 4) { await fade(1); s = house() - 1.2; speed = 0; travel(house()); fade(0); } else travel(house()); }
       if (id === 'start' && at === 'lake' && !still() && leap === null) { takeOff('out'); return; }
-      if (id === 'start') { spin = spinGoal = tilt = tiltGoal = 0; await fade(1); leaving.push(...photos); photos = []; listPrints(); s = goal = 0; go('camera'); fade(0); $('.gate__go').focus({ preventScroll: true }); }
+      if (id === 'start') await toCamera();
     };
     arrive();
+  }
+  /** Through the dark to the camera, from wherever you are. */
+  async function toCamera() {
+    await fade(1);
+    leaving.push(...photos); photos = []; listPrints();
+    s = goal = speed = 0; spin = spinGoal = tilt = tiltGoal = 0;
+    go('camera'); fade(0);
+    $('.gate__go').focus({ preventScroll: true });
   }
   const fade = (to) => { dimGoal = to; return new Promise((resolve) => { setTimeout(resolve, still() ? 60 : 420); }); };
 
@@ -356,19 +365,11 @@ async function start() {
     if (still()) { fade(1).then(() => { land(); fade(0); }); return; }
     takeOff('in');
   }
-  /** Through the lens to the 2D site: the same page, in sunlight. */
-  function goFlat(href) {
-    $('.gate').classList.add('is-leaving');
-    const leave = () => window.tgsSun.leave('light', href);
-    if (still()) { flight = { kind: 'flat' }; fade(1).then(leave); return; }
-    takeOff('flat');
-    flight.leave = leave;
-  }
   function land() { flight = null; spin = spinGoal = Math.PI; tilt = tiltGoal = 0; step.reset(); document.body.classList.remove('is-away'); go('lake'); s = goal = 0; speed = 0; $('.gate').classList.remove('is-leaving'); if (!photos.length) rise(0.5); }
   sayQuiet();
-  // the sun leads to the same place in 2D, from the camera through its lens
-  const flatPage = () => (at === 'lake' ? `${place.id}.html` : at === 'hall' ? `cinema.html?reel=${theatre.series ?? place.id}` : 'index.html');
-  $('main').append(createSunSwitch({ deep: true, where: flatPage, through: (href) => at === 'camera' && !flight && (goFlat(href), true) }));
+  $('main').append(createSunSwitch({ deep: true }));
+  // Orange scale, the same button as in the bar of the lake, stands beside the sound
+  quietButton.after(createOrangeScaleButton());
 
   /* ---------- the camera turns all the way round ---------- */
   const TURN = Math.PI * 2;
@@ -412,7 +413,7 @@ async function start() {
   const inRoom = (p) => { const [x, y, , w] = M.point(room.matrix, p); return w > 1 ? [(x * 0.5 + 0.5) * size.w, (0.5 - y * 0.5) * size.h, size.h / 2 / (w * bench.tan), w] : null; };
   const things = createThings({ main: $('main'), life: room.life, where: () => room.things(size.aspect), spot: inRoom, still, reach(middle) { step.go(true); step.towards(...step.facing(middle)); } });
   // the keyboard comes back to the camera: so do you
-  for (const part of [gate, $('.ring-names')]) part.addEventListener('focusin', (event) => { if (step.away && event.target.matches(':focus-visible') && !event.target.matches('.gate__cord, .gate__quiet')) step.go(false); });
+  for (const part of [gate, $('.ring-names')]) part.addEventListener('focusin', (event) => { if (step.away && event.target.matches(':focus-visible') && !event.target.matches('.gate__cord, .gate__quiet, .orange-scale')) step.go(false); });
   const cord = createCord(room.cord, { gate, before: quietButton, lampOn: () => room.lampOn, snap, still });
 
   // it gets dark for a moment, and you stand in the other room
@@ -425,14 +426,14 @@ async function start() {
   });
   gate.append(swap.element);
 
-  /* ---------- the three flights ---------- */
+  /* ---------- the two flights ---------- */
   const CAMERA_TAN = 0.32;
   /** The lake as the screen shows it: as wide as the screen needs, and so that it fills your view exactly when you arrive. */
   const live = () => { const aspect = SCREEN.w / SCREEN.h, tan = Math.max(size.tan, (size.tan * size.aspect) / aspect); return { aspect, tan, near: (SCREEN.h * size.tan) / (CAMERA_TAN * tan) }; };
   function takeOff(kind) {
     step.go(false); // from the room you come to the camera on the way
     const start = kind === 'out' ? Math.PI : stands.spin;
-    const end = kind === 'in' ? nearest(Math.PI, start + 0.001) : kind === 'flat' ? nearest(0, start) : TURN;
+    const end = kind === 'in' ? nearest(Math.PI, start + 0.001) : TURN;
     const share = Math.abs(end - start) / Math.PI;
     const there = share < 0.02, turning = 0.5 + share; // `there`: it only has to straighten up, and you can go at once
     const zooming = kind === 'out' ? 1.8 : 2.2;
@@ -446,7 +447,6 @@ async function start() {
   }
   function arrive() {
     const { kind } = flight;
-    if (kind === 'flat') { flight.leave?.(); flight.leave = null; return; }
     if (kind === 'in') { land(); return; }
     flight = null;
     leaving.push(...photos); photos = []; listPrints();
@@ -455,7 +455,6 @@ async function start() {
     go('camera');
     release.focus({ preventScroll: true });
   }
-  addEventListener('pageshow', (event) => { if (event.persisted && flight?.kind === 'flat') { flight = null; gate.classList.remove('is-leaving'); spin = spinGoal = 0; dim = 1; dimGoal = 0; go('camera'); } });
 
   const ringNames = $('.ring-names');
   const nameButtons = PLACES.map((one) => {
@@ -878,7 +877,7 @@ async function start() {
   const wash = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, finish.stage.frame); gl.viewport(0, 0, finish.stage.width, finish.stage.height); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); };
   const FROM = { eye: [0, 3.1, 12.4], to: [0, 1.5, 0] }; // the lake before you walk in, as the screen shows it
   let lookNow = FROM; // how you look at the lake in this moment
-  /** One moment of a flight: the camera turns, and you go into its screen or its lens, or come out again. */
+  /** One moment of a flight: the camera turns, and you go into its screen, or come out again. */
   const NEAR = 0.1; // from here on the lake takes the place of its picture on the screen
   function fly(near, look_, seconds) {
     const { kind, start, end, turning, turnAt, zoomAt, zooming, away, pose: from, long } = flight;
@@ -888,33 +887,19 @@ async function start() {
     body = M.turnY(spin);
     const far = kind === 'out' ? near : away, stand = standAt(far, flight.tilt);
     studioFar = far;
-    if (kind === 'flat') {
-      // into the lens: the blades open and there is only light
-      const z = 1.3 + (stand.eye[2] - 1.3) * (0.12 / (stand.eye[2] - 1.3)) ** t, k = clamp((stand.eye[2] - z) / (stand.eye[2] - 1.42));
-      bench = studioView({ eye: [0, mix(stand.eye[1], 0, k), z], to: [0, mix(stand.to[1], 0, k), 0] });
-      shootRoom();
-      if (lens.shut === 1) flight.openAt ??= Math.max(since, flight.zoomAt - 0.1);
-      const open = flight.openAt === undefined ? 0 : smooth(flight.openAt, flight.openAt + 1.2, since);
-      const middle = spotOf(bench, M.point(body, [0, 0, 0.8])) ?? [0.5, 0.5], seen = open > 0 && lens.shut === 1 && Math.cos(spin) > 0.2; // first the blades close over the preview
-      finish.stage.open();
-      if (seen) { studio.sunlight(bench, { time, middle, strong: smooth(0, 1, open) * mix(0.7, 1.6, t) }); wash(); }
-      drawStudio(seen ? 'lens' : null, seen ? open : lens.open);
-      look_.bloom = mix(0.16, 0.5, t); look_.flash = smooth(0.72, 0.99, t); look_.vignette = mix(0.42, 0, t);
-    } else {
-      const goal_ = SCREEN.z + live().near, z = SCREEN.z + (stand.eye[2] - SCREEN.z) * (live().near / (stand.eye[2] - SCREEN.z)) ** t, k = clamp((stand.eye[2] - z) / (stand.eye[2] - goal_));
-      bench = studioView({ eye: [0, mix(stand.eye[1], SCREEN.y, k), z], to: [0, mix(stand.to[1], SCREEN.y, k), 0] });
-      const back = seesScreen(bench), free = smooth(NEAR, 0, t);
-      shootRoom();
-      play.step(seconds, free, false);
-      if (back) {
-        const there = kind === 'out' ? from : pose(0), here = kind === 'out' ? mix(t, 1, 1 - flight.back) : t;
-        lookNow = { eye: mix3(FROM.eye, there.eye, here), to: mix3(FROM.to, there.to, here) };
-        if (t < NEAR) { shootLake(lookNow, free); finish.stage.open(); } // still a screen
-        else { drawLake(lookNow.eye, lookNow.to, screenOf(bench)); wash(); } // now the lake itself, as sharp as everything
-        look_.rays = t < NEAR || pace.spared > 1 ? 0 : rays(look_) * smooth(0.6, 1, t);
-      } else finish.stage.open();
-      drawStudio(back && t >= NEAR ? 'screen' : null, undefined, free, smooth(0.6, 0.1, t));
-    }
+    const goal_ = SCREEN.z + live().near, z = SCREEN.z + (stand.eye[2] - SCREEN.z) * (live().near / (stand.eye[2] - SCREEN.z)) ** t, k = clamp((stand.eye[2] - z) / (stand.eye[2] - goal_));
+    bench = studioView({ eye: [0, mix(stand.eye[1], SCREEN.y, k), z], to: [0, mix(stand.to[1], SCREEN.y, k), 0] });
+    const back = seesScreen(bench), free = smooth(NEAR, 0, t);
+    shootRoom();
+    play.step(seconds, free, false);
+    if (back) {
+      const there = kind === 'out' ? from : pose(0), here = kind === 'out' ? mix(t, 1, 1 - flight.back) : t;
+      lookNow = { eye: mix3(FROM.eye, there.eye, here), to: mix3(FROM.to, there.to, here) };
+      if (t < NEAR) { shootLake(lookNow, free); finish.stage.open(); } // still a screen
+      else { drawLake(lookNow.eye, lookNow.to, screenOf(bench)); wash(); } // now the lake itself, as sharp as everything
+      look_.rays = t < NEAR || pace.spared > 1 ? 0 : rays(look_) * smooth(0.6, 1, t);
+    } else finish.stage.open();
+    drawStudio(back && t >= NEAR ? 'screen' : null, undefined, free, smooth(0.6, 0.1, t));
     if (since >= long) arrive();
   }
   /** The buttons that lie on the camera follow it. */
@@ -977,7 +962,7 @@ async function start() {
     dim += (dimGoal - dim) * Math.min(1, seconds * (at === 'loading' ? 3 : 8));
     dial.step(seconds);
     soft += (Math.max(softGoal, dial.isOpen ? 0.86 : 0) - soft) * Math.min(1, seconds * 6);
-    orange += ((effects.on('hue') ? 1 : 0) - orange) * Math.min(1, seconds * 3);
+    orange += ((effects.on('hue') && at !== 'hall' ? 1 : 0) - orange) * Math.min(1, seconds * 3);
     stepWeather();
     world.step(still() ? 0 : seconds * rate, scene.time, lookNow.eye);
     world.life.step(seconds, { time, angle, opening: at === 'enter' ? { eye: lookNow.eye, time: since } : null, calm: still() }); world.life.say([-1, 1].map((way) => beside(way).name));
@@ -1003,7 +988,7 @@ async function start() {
       glow += (lit - glow) * Math.min(1, seconds * 16);
       const wanted = at === 'flight' ? (since < 0.14 && flight.kind !== 'out' ? 1 : 0) : held_ ? 0.72 : near_ ? 0.24 : ask;
       pressed += (wanted - pressed) * Math.min(1, seconds * (at === 'flight' || held_ ? 26 : 9));
-      if (at !== 'loading' && lens.step(seconds, (holding ? placeAt(angleGoal) : place).id, { still: still(), hold: flight?.kind === 'flat' }) && at === 'camera' && facing() > 0.2) tick(); // the blades meet
+      if (at !== 'loading' && lens.step(seconds, (holding ? placeAt(angleGoal) : place).id, { still: still() }) && at === 'camera' && facing() > 0.2) tick(); // the blades meet
       gate.classList.toggle('is-held', focus && at === 'camera' && Math.abs(facing()) > 0.5);
       if (at === 'flight') { stands.sway = 0; fly(near, look_, seconds); }
       else {
@@ -1202,26 +1187,20 @@ async function start() {
   const toLake = ['lake', 'house', 'cinema'].includes(direct);
   if (toLake) { await engine.built(); drawLake(FROM.eye, FROM.to); }
   bench = studioView(standAt(studioFar, 0));
-  studio.sunlight(bench, { time, middle: [0.5, 0.5], strong: 1 });
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4));
   opening.come(1);
   await pause();
   parts();
   requestAnimationFrame(frame);
-  const inLight = window.tgsSun.shining; // they came with the sun from the 2D site: its light is the opening
   if (toLake) {
-    if (inLight) opening.skip(); else await opening.skip();
+    await opening.skip();
     land();
     if (direct !== 'lake') { s = goal = house(); }
     if (direct === 'cinema') { prepareHall(); curtainUp = theatre.enter(place.id); sit(); }
-    if (inLight) {
-      dim = dimGoal = 0;
-      await new Promise((seen) => { requestAnimationFrame(() => requestAnimationFrame(seen)); }); // only once the lake has been drawn is it known where its sun stands
-      const own = direct === 'lake' && spotOf(view, add(view.eye, times(light.sunDir, 500))), [x, y] = own ? inPixels(own) : [];
-      window.tgsSun.land(own ? { x, y } : null);
-    } else fade(0);
+    fade(0);
   } else {
-    if (inLight) { opening.skip(); dim = dimGoal = 0; await pause(); window.tgsSun.land(); } else await opening.open(() => { dim = dimGoal = 0; });
+    // from the 2D site the picture comes up out of the dark, and that is the opening
+    if (window.tgsSun.shining) { opening.skip(); dim = dimGoal = 0; await pause(); window.tgsSun.land(); } else await opening.open(() => { dim = dimGoal = 0; });
     go('camera');
     $('.gate').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, fill: 'backwards', easing: 'cubic-bezier(.65,0,.35,1)' });
     // the lake is drawn once out of sight: the first time takes longest, and the first turn of the camera must not wait for it

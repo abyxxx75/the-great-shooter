@@ -1,7 +1,7 @@
 /* The parts of the old console: knobs and a lever made of metal (styles in css/console.css). They turn by click, drag,
    wheel, arrow keys and touch, click like the real thing, and say what they are set to while they are in use. */
 import { fetchSound, loadSound } from './recordings.js';
-import { sound } from './sound.js';
+import { createSoundButton, sound } from './sound.js';
 import { onReturn, visit } from './visit.js';
 
 const SWEEP = 270; // degrees from one end of a knob to the other
@@ -162,9 +162,9 @@ export function createKnob({ name, value, say = (v) => (v ? `${Math.round(v * 10
 }
 
 /** A knob for something that can be heard. Turning it by hand is a wish to hear it, so that also ends the mute.
-    With `keptAs` the visit remembers what a hand has set, and the knob starts there on the next page. */
+    With `keptAs` the visit remembers what a hand has set, and the knob starts there on the next page, unless that is silence. */
 export function createVolume({ name, value, keptAs, onChange }) {
-  const knob = createKnob({ name, value: (keptAs && visit.get(keptAs)) ?? value, onChange(next, byHand) {
+  const knob = createKnob({ name, value: (keptAs && visit.get(keptAs)) || value, onChange(next, byHand) {
     if (byHand && next && sound.isMuted()) sound.setMuted(false);
     if (byHand && keptAs) visit.set(keptAs, next);
     onChange(next, byHand);
@@ -191,4 +191,18 @@ export function createLever({ name, on, onChange }) {
     /** Another control changed it. */
     set(next) { if (next !== on) { on = next; lever.setAttribute('aria-checked', String(on)); } },
   };
+}
+
+/** The sound button on a console: one press silences everything, the projector too. Its name says what a press will do. */
+export function createMute() {
+  const { element: button } = createSoundButton({ className: 'mute' });
+  const element = Object.assign(document.createElement('div'), { className: 'control' });
+  const label = Object.assign(document.createElement('span'), { className: 'control__name' });
+  label.setAttribute('aria-hidden', 'true');
+  label.addEventListener('click', () => button.click());
+  const show = () => { label.textContent = button.getAttribute('aria-pressed') === 'true' ? 'Mute' : 'Sound on'; };
+  element.append(button, label);
+  sound.listen(show);
+  show();
+  return { element };
 }

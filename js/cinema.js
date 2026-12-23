@@ -2,12 +2,11 @@
 import { buildSeats } from './cinema-seats.js';
 import { createScreen, holdOf, STOPS } from './cinema-screen.js';
 import { createSoundtrack } from './cinema-soundtrack.js';
-import { createKnob, createLever, createVolume } from './console.js';
+import { createKnob, createLever, createMute, createVolume } from './console.js';
 import { drawProjector } from './projector-drawing.js';
 import { REELS } from './reels.js';
 import { sound } from './sound.js';
-import { createSunSwitch } from './sun-switch.js';
-import { visit } from './visit.js';
+import { host } from './visit.js';
 import { whileVisible } from './while-visible.js';
 
 const CLOSES = 960; // the curtain, in milliseconds, as in css/cinema.css
@@ -65,14 +64,11 @@ const speed = createKnob({
   name: 'Speed', value: still ? 0 : PACE, onChange: screen.setPace,
   say: (pace) => (pace > STOPS ? `${Math.round(holdOf(pace))} s a photo` : 'Stopped'),
 });
-const music = createVolume({ name: 'Music', value: 0.6, keptAs: 'music', onChange: soundtrack.setMusic });
+const music = createVolume({ name: 'Music', value: 0.6, keptAs: 'cinema-music', onChange: soundtrack.setMusic });
 const colour = createLever({ name: 'Real colour', on: false, onChange: (on) => screen.setFilmLook(!on) });
-// The second lever answers the first: up, everything can be heard.
-const heard = createLever({ name: 'Sound', on: !sound.isMuted(), onChange: (on, byHand) => { if (byHand) sound.setMuted(!on); } });
-sound.listen(() => heard.set(!sound.isMuted()));
 const [left, right] = document.querySelectorAll('.desk__side');
 left.append(colour.element, speed.element);
-right.append(music.element, heard.element);
+right.append(music.element, createMute().element);
 
 /* ---------- the rolls ---------- */
 
@@ -92,6 +88,7 @@ async function putOn(id) {
   tins.forEach(({ id: other, tin }) => tin.setAttribute('aria-pressed', String(other === id)));
   canvas.setAttribute('aria-label', `${name}, photographs`);
   history.replaceState(history.state, '', `?reel=${id}`);
+  host?.changed(location.href, document.title);
   house.classList.remove('is-open');
   if (!first && !still) await wait(CLOSES);
   if (showing !== id) return;
@@ -111,13 +108,17 @@ canvas.addEventListener('pointerup', (event) => {
   from = null;
 });
 
-/** Back to the page the visitor came from; without one, home. */
+/** Back to the page the cinema was opened from; without one, home. A reload shows the cinema alone, but the page it was
+    opened from still lies behind it in the history. */
 function leave() {
-  if (visit.get('cinema-from') && history.length > 1) history.back();
+  if (host) host.leave();
+  else if (history.state?.cinema) history.back();
   else location.href = 'index.html';
 }
+if (!host) window.addEventListener('popstate', () => location.reload());
+sound.tryNow();
+host?.ready();
 document.querySelector('.cinema__back').addEventListener('click', leave);
-document.querySelector('.cinema__tools').prepend(createSunSwitch({ deep: false, where: () => `alt/index.html?at=cinema&light=${showing}` }));
 
 let paceBefore = PACE;
 window.addEventListener('keydown', (event) => {

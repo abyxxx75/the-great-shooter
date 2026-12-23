@@ -74,7 +74,7 @@ export function createGames({ stage, viewport, frames, images, miniatures, reduc
       onChange();
       button.classList.add('is-unlocked');
       setTimeout(() => {
-        if (develop.finished() && visible && !document.hidden && effects.on('controls')) openCinema(); // the reward comes up by itself
+        if (develop.finished() && visible && !document.hidden && effects.on('hue')) openCinema(); // the reward comes up by itself
       }, 960); // after the unlocking, as long as in css/gallery-effects.css
     },
   });

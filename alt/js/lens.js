@@ -34,16 +34,16 @@ export function createLens(engine) {
     /** How much the blades are moving. */
     get roll() { return 4 * shut * (1 - shut); },
     get state() { return { shown: shown?.file, shut, rise }; },
-    /** `id` is the chosen gallery, `hold` keeps the blades closed. Gives true in the moment they meet. */
-    step(seconds, id, { still, hold }) {
+    /** `id` is the chosen gallery. Gives true in the moment they meet. */
+    step(seconds, id, { still }) {
       const next = pictures[id], before = shut;
       if (!next.loading) load(next).then(() => Object.values(pictures).forEach(load));
-      if (still) { if (next.ready) shown = next; shut = hold || shown !== next ? 1 : 0; rise = 1; return false; }
+      if (still) { if (next.ready) shown = next; shut = shown !== next ? 1 : 0; rise = 1; return false; }
       const other = shown !== next;
-      if (hold || other) {
+      if (other) {
         shut = clamp(shut + seconds / CLOSE);
         if (shut === 1) dark += seconds;
-        if (other && next.ready && dark > DARK) { shown = next; rise = 0; }
+        if (next.ready && dark > DARK) { shown = next; rise = 0; }
       } else { dark = 0; shut = clamp(shut - seconds / OPEN); if (shut < 0.9) rise = clamp(rise + seconds / GATHER); }
       return shut === 1 && before < 1;
     },

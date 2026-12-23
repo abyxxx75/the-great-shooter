@@ -3,14 +3,27 @@
 Last updated 2026-12-23.
 
 - **2D site:** the pages in the root folder. Finished for now: cinema, gallery console, Orange scale, our own sound for every gallery.
-- **Treasure hunt (2D):** `js/fireflies.js`. Fireflies lead to what is hidden, without words; finds light holes in the film edge. The console waits as a closed drawer under the film (`js/gallery-console.js`).
+- **Treasure hunt (2D):** `js/fireflies.js`. Fireflies lead to what is hidden, without words; finds light holes in the film edge. The console (`js/gallery-console.js`) always stands open under the film; there is no drawer or bar. Everything on it starts at rest: real colours, no weather, no music.
 - **3D site:** `alt/index.html`, one journey in WebGL2 without a library: the camera, the lake with all 86 photographs, the cinema. `?at=lake|house|cinema` and `&light=daybreak|noon|waterfront|night` open a place directly. The other pages in `alt/` only lead there from their old addresses. Its cinema plays the same piece of music per gallery as the 2D cinema (`alt/js/song.js`).
-- **The camera (3D start page):** the door between 2D and 3D. It turns all the way round; the screen on its back leads to the lake, the lens leads to the 2D site, the sun at the top right switches between both (`js/sun-switch.js`).
+- **The camera (3D start page):** the door between 2D and 3D. It turns all the way round; the screen on its back leads to the lake, the lens leads to the 2D site, the sun at the top right switches between both (`js/sun-switch.js`). Switching always opens the other side's start page: this camera, or the 2D home page. There is no switch inside either cinema.
 - **Its mechanics:** the ring round the lens turns with the sun and can be taken anywhere (`alt/js/studio.js`, `stepAngle` in `main.js`). The shutter is drawn by a shader, ten curved blades on pins (`IRIS` in `shaders.js`, timing in `lens.js`). The number of photographs stands on two rolling drums, at the back and in the front window, on narrow pages in the small window (`counter.js`).
 - **The room behind it:** darkroom or photo studio; the visitor swaps them with one icon without words (`room-switch.js`) in the round window at the front of the camera (`PORT` in `studio.js`), and the choice is remembered. After a change of a room's shapes or lamps its stored light must be calculated again with `bake.mjs`.
 - **The 3D button** steps aside while the film menu is open and at the footer.
 - **Branch:** `main` is the live site and holds everything (rain-controls was last merged into it on 2026-12-23); a push to it goes live by itself on Vercel. `rain-controls` is the working branch; a push to it gives a Preview. `.vercelignore` keeps `previews/` and this note off the site.
 - **Sounds:** `assets/sounds/<gallery>-piece.m4a` (music, both cinemas and the Music knob) and `<gallery>-place.m4a` (gallery pages and the lake), all made by us and wired through `js/pieces.js`. No found music is left. Their source is `../sound-candidates/tools/gallery-sounds.mjs`. Files in `assets/` are cached for a year, so a changed sound needs a new file name.
+
+## Round of 23 December 2026, on `rain-controls`, not live yet
+
+Asked for by the owner after using the live site on a phone:
+- **Galleries:** the bar under the film is gone, the controls show at once.
+- **Cinema starts film and sound at once.** A browser allows sound on a new page only after another touch, so the 2D cinema opens inside the page it was entered from, in a frame (`js/way-in.js`, `host` in `js/visit.js`), and plays through that page's sound engine (`lend`, `hush`, `wake` in `js/sound.js`). The address and Back work as if it were a page. Opened by its own address or after a reload it is a normal page and needs one touch; its button then says "Turn sound on".
+- **Mute:** one button on both cinemas' consoles (`createMute` in `js/console.js`) for music and projector.
+- **Both cinemas** keep their own looks and work the same. Their Music knobs share `cinema-music` in sessionStorage.
+- **Real colour** takes Orange scale off in the 3D cinema as well. The camera page has its own Orange scale button (`.gate .orange-scale`), the same setting as everywhere.
+- **Between 2D and 3D:** the sun flight is gone, the owner did not like it. A plain dark fade stands in (`js/sunlight.js`) until new animations for both directions are chosen.
+- `css/film-ui.css` opts in to page view transitions and the 3D page does not, so the browser logs a harmless "ViewTransition opt-in disabled" when switching.
+- With reduced motion the galleries show no cinema button (as before, `js/games.js`).
+- Checked with real clicks in Chrome and measured sound: all four galleries' cinemas on both sides, at 1280 and 375 wide; layouts also at 360, 768 and 812x375. The 2D cinema also in the iPhone 16 simulator. Not on a real phone.
 
 ## The critique plan (approved and built 2026-12-22, live since 2026-12-23)
 

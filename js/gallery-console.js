@@ -1,7 +1,7 @@
 /* The old console under a gallery's film, the same one as in the cinema: real colour, speed, music and the weather of
-   the series. Next to the film are the way into the cinema (js/games.js) and the sound button for everything. */
+   the series. It is there from the start, with everything off. Next to the film are the way into the cinema (js/games.js) and the sound button for everything. */
 import { createKnob, createLever, createVolume } from './console.js';
-import { effects, setOrangeScale } from './effects.js';
+import { effects } from './effects.js';
 import { createSoundButton } from './sound.js';
 import { onReturn, visit } from './visit.js';
 import { createWeather } from './weather.js';
@@ -35,13 +35,12 @@ export function createGalleryConsole({ stage, material, track, games, player }) 
     effects.set('weather', amount > 0);
   } });
 
-  // Off until somebody turns it up, here or in the cinema. It is heard only while the console is out.
-  const musicKnob = createVolume({ name: 'Music', value: 0, onChange(next, byHand) {
+  // Off until somebody turns it up, here or in the cinema.
+  const musicKnob = createVolume({ name: 'Music', value: visit.get('music') ?? 0, onChange(next, byHand) {
     if (byHand) visit.set('music', next);
     track.setMusic(next);
   } });
-  const showMusic = () => musicKnob.set(effects.on('controls') ? visit.get('music') ?? 0 : 0);
-  onReturn(showMusic);
+  onReturn(() => musicKnob.set(visit.get('music') ?? 0));
 
   let pace = PACE;
   const speedKnob = player && createKnob({ name: 'Speed', value: 0, say: (value) => (value ? `${Math.round(value * 100)}%` : 'Stopped'), onChange(next, byHand) {
@@ -53,32 +52,18 @@ export function createGalleryConsole({ stage, material, track, games, player }) 
   const desk = Object.assign(document.createElement('div'), { className: 'dashboard__console' });
   desk.append(...[lever, speedKnob, musicKnob, weatherKnob].filter(Boolean).map(({ element }) => element));
   stage.querySelector('.dashboard').append(desk);
+  // The music is large: it is fetched when a hand first comes near the console, not with every gallery.
+  for (const sign of ['pointerenter', 'focusin']) desk.addEventListener(sign, track.prepareMusic, { once: true });
 
   const mute = createSoundButton({ className: 'tool', hasSound: track.hasSound, wake: () => effects.set('weather', true) });
   track.listen(mute.show);
   stage.querySelector('.dashboard__end').append(mute.element);
 
-  // Put away, the console is a closed drawer under the film. Its handle brings out the whole of Orange scale.
-  const drawer = Object.assign(document.createElement('button'), { type: 'button', className: 'drawer' });
-  drawer.setAttribute('aria-label', 'Open the console');
-  drawer.addEventListener('click', () => {
-    const dashboard = stage.querySelector('.dashboard');
-    dashboard.classList.add('is-rising');
-    dashboard.addEventListener('animationend', () => dashboard.classList.remove('is-rising'), { once: true });
-    setOrangeScale(true);
-    desk.querySelector('button, [tabindex]')?.focus({ preventScroll: true, focusVisible: false });
-  });
-  stage.querySelector('.dashboard').append(drawer);
-
   const show = () => lever?.set(games.isNatural());
   effects.listen(() => {
     if (effects.on('weather') !== amount > 0) weatherKnob.set(effects.on('weather') ? level : 0);
-    if (effects.on('controls')) track.prepareMusic();
-    showMusic(); // nothing plays on without its knob
     show();
   });
-  if (effects.on('controls')) track.prepareMusic();
-  showMusic();
   show();
   return {
     show,

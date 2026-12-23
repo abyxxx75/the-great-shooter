@@ -17,17 +17,13 @@ import { createSunSwitch } from './sun-switch.js';
   const page = file.endsWith('.html') ? file : `${file}.html`;
   const svg = (path) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
 
-  // a series opens its own light on the lake of the 3D site, every other page opens the camera
-  const series = page.replace('.html', '');
-  const deep = page !== 'index.html' && frames.some(({ href }) => href === page) ? `?at=lake&light=${series}` : '';
-
   const CROSS = svg('M4.3 2.9 8 6.6l3.7-3.7 1.4 1.4L9.400 8l3.7 3.7-1.4 1.4L8 9.400l-3.7 3.7-1.4-1.4L6.6 8 2.9 4.3Z').replace('<path', '<path stroke="currentColor" stroke-width=".8" stroke-linejoin="round"');
 
   const bar = document.createElement('header');
   bar.className = 'top-bar';
   bar.innerHTML = `
     <a class="top-bar__logo" href="index.html" aria-label="The Great Shooter, home"><svg aria-hidden="true"><use href="#tgs-logo"></use></svg></a>`;
-  bar.append(createSunSwitch({ deep: false, where: () => `alt/index.html${deep}` }));
+  bar.append(createSunSwitch({ deep: false }));
 
   const here = frames.findIndex(({ href }) => href === page);
   const menu = document.createElement('div');

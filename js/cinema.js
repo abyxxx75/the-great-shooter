@@ -2,10 +2,10 @@
 import { buildSeats } from './cinema-seats.js';
 import { createScreen, holdOf, STOPS } from './cinema-screen.js';
 import { createSoundtrack } from './cinema-soundtrack.js';
-import { createKnob, createLever, createMute, createVolume } from './console.js';
+import { createKnob, createLever, createVolume } from './console.js';
 import { drawProjector } from './projector-drawing.js';
 import { REELS } from './reels.js';
-import { sound } from './sound.js';
+import { createProjectorButton, sound } from './sound.js';
 import { host } from './visit.js';
 import { whileVisible } from './while-visible.js';
 
@@ -66,9 +66,8 @@ const speed = createKnob({
 });
 const music = createVolume({ name: 'Music', value: 0.6, keptAs: 'cinema-music', onChange: soundtrack.setMusic });
 const colour = createLever({ name: 'Real colour', on: false, onChange: (on) => screen.setFilmLook(!on) });
-const [left, right] = document.querySelectorAll('.desk__side');
-left.append(colour.element, speed.element);
-right.append(music.element, createMute().element);
+document.querySelector('.desk__side').append(speed.element, colour.element, music.element);
+house.append(createProjectorButton(soundtrack.setProjector));
 
 /* ---------- the rolls ---------- */
 

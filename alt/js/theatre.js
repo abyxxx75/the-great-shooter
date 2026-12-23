@@ -1,7 +1,8 @@
 /* What you can hold in the cinema: the film, the console and the sound of the 2D site, for the hall in house.js. */
 import { createScreen, holdOf, STOPS } from '../../js/cinema-screen.js';
-import { createKnob, createLever, createMute, createVolume } from '../../js/console.js';
+import { createKnob, createLever, createVolume } from '../../js/console.js';
 import { REELS } from '../../js/reels.js';
+import { createProjectorButton } from '../../js/sound.js';
 import { createSong } from './song.js';
 
 /** The width of the film in pixels, where its screen is large enough for that. */
@@ -22,9 +23,10 @@ export function createTheatre({ desk, canvas, still }) {
   const speed = createKnob({ name: 'Speed', value: still() ? 0 : PACE, onChange: screen.setPace, say: (pace) => (pace > STOPS ? `${Math.round(holdOf(pace))} s a photo` : 'Stopped') });
   const music = createVolume({ name: 'Music', value: volume, keptAs: 'cinema-music', onChange: (value) => { volume = value; song.setMusic(value); } });
   const real = createLever({ name: 'Real colour', on: false, onChange: (on) => screen.setFilmLook(!on) });
-  const [left, right] = desk.querySelectorAll('.desk__side');
-  left.append(real.element, speed.element);
-  right.append(music.element, createMute().element);
+  desk.querySelector('.desk__side').append(speed.element, real.element, music.element);
+  const button = createProjectorButton(song.setProjector);
+  button.hidden = true; // until it is known where the projector stands
+  desk.before(button);
 
   let showing = null;
   const tins = REELS.map(({ id, name, photos }) => {
@@ -51,6 +53,11 @@ export function createTheatre({ desk, canvas, still }) {
     get series() { return showing; },
     leave() { inside = false; showing = null; song.leave(); },
     song,
+    /** Puts the button at a point of the window, or away while the projector is not in the picture. */
+    besideProjector(spot) {
+      button.hidden = !spot;
+      if (spot) button.style.translate = `${spot[0]}px ${spot[1]}px`;
+    },
     turn: (way) => screen.turn(way),
     pause() { speed.set(speed.value() > STOPS ? 0 : PACE); },
     step(seconds) {

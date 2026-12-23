@@ -1,7 +1,7 @@
 /* The parts of the old console: knobs and a lever made of metal (styles in css/console.css). They turn by click, drag,
    wheel, arrow keys and touch, click like the real thing, and say what they are set to while they are in use. */
 import { fetchSound, loadSound } from './recordings.js';
-import { createSoundButton, sound } from './sound.js';
+import { sound } from './sound.js';
 import { onReturn, visit } from './visit.js';
 
 const SWEEP = 270; // degrees from one end of a knob to the other
@@ -191,18 +191,4 @@ export function createLever({ name, on, onChange }) {
     /** Another control changed it. */
     set(next) { if (next !== on) { on = next; lever.setAttribute('aria-checked', String(on)); } },
   };
-}
-
-/** The sound button on a console: one press silences everything, the projector too. Its name says what a press will do. */
-export function createMute() {
-  const { element: button } = createSoundButton({ className: 'mute' });
-  const element = Object.assign(document.createElement('div'), { className: 'control' });
-  const label = Object.assign(document.createElement('span'), { className: 'control__name' });
-  label.setAttribute('aria-hidden', 'true');
-  label.addEventListener('click', () => button.click());
-  const show = () => { label.textContent = button.getAttribute('aria-pressed') === 'true' ? 'Mute' : 'Sound on'; };
-  element.append(button, label);
-  sound.listen(show);
-  show();
-  return { element };
 }

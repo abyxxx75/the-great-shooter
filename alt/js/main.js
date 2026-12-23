@@ -132,6 +132,7 @@ async function start() {
     $('.lake').hidden = at !== 'lake';
     $('.dock').hidden = !(at === 'lake' || at === 'hall' || at === 'enter');
     $('.desk').hidden = at !== 'hall';
+    if (at !== 'hall') theatre?.besideProjector(null);
   }
 
   /* ---------- photographs ---------- */
@@ -560,7 +561,7 @@ async function start() {
   let dragged = false;
   const main = $('main');
   main.addEventListener('pointerdown', (event) => {
-    if (event.button || event.target.closest('.desk, .dock, .gate, .door')) return;
+    if (event.button || event.target.closest('.desk, .dock, .gate, .door, .projector-sound')) return;
     grip = { id: event.pointerId, x: event.clientX, y: event.clientY, lx: look.x, spin: spinGoal, tilt: tiltGoal, trail: [], goal, angle: angleGoal, round: at === 'camera' && step.away ? step.grab() : null, sun: event.target === sunHandle || onRing(event), hand: at === 'camera' ? handAngle(event) : null, turned: 0, t: performance.now() };
     dragged = false;
   });
@@ -1064,6 +1065,11 @@ async function start() {
       view.matrix = M.by(M.move(-side * t, (-(middle - eye[1]) / (far * tan)) * t, 0), view.matrix);
       if (curtainUp && since > (still() ? 0 : 2.5)) { curtainUp(); curtainUp = null; $('.desk').classList.remove('is-low'); }
       theatre.step(seconds);
+      { // the projector's button stands at its right side, a finger's width over the console
+        const [px, py, , depth] = M.point(view.matrix, hall.beside), room = [side ? $('.desk').offsetLeft : innerWidth, innerHeight - deskHigh];
+        const spot = [(px * 0.5 + 0.5) * innerWidth + (innerHeight < 480 ? 20 : 8), (0.5 - py * 0.5) * innerHeight - 22];
+        theatre.besideProjector(t < 1 || depth < 0.05 || spot[0] < 0 || spot[0] > room[0] - 44 ? null : [Math.round(spot[0]), Math.round(Math.min(spot[1], room[1] - 56))]);
+      }
       // The film gets the points that its screen has in this picture, and no more: a weak computer then works out a smaller one.
       const source = $('.film-source'), wanted = Math.min(FILM, Math.ceil(((HALL.screen.w / (2 * far * tan * size.aspect)) * innerWidth * size.dpr * 1.15) / sharpest(1.5) / 8) * 8);
       if (source.offsetWidth !== wanted) source.style.width = `${wanted}px`;
@@ -1199,10 +1205,10 @@ async function start() {
     if (direct === 'cinema') { prepareHall(); curtainUp = theatre.enter(place.id); sit(); }
     fade(0);
   } else {
-    // from the 2D site the clock turns over (js/sunlight.js), and that is the opening
-    const behindClock = window.tgsSun.shining;
-    if (behindClock) {
-      // the first drawing of the lake holds everything up, so it is done before the clock turns over
+    // from the 2D site the small lens comes into focus (js/sunlight.js), and that is the opening
+    const behindLens = window.tgsSun.shining;
+    if (behindLens) {
+      // the first drawing of the lake holds everything up, so it is done before that
       opening.skip(); dim = dimGoal = 0;
       await engine.built(); await pause();
       drawLake(FROM.eye, FROM.to);
@@ -1214,7 +1220,7 @@ async function start() {
     // the lake is drawn once out of sight: the first time takes longest, and the first turn of the camera must not wait for it
     await engine.built();
     await pause();
-    if (!behindClock && at === 'camera') drawLake(FROM.eye, FROM.to);
+    if (!behindLens && at === 'camera') drawLake(FROM.eye, FROM.to);
     nowCalm();
   }
 }

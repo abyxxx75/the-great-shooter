@@ -196,6 +196,8 @@ export function createHall(engine, cloth, programs) {
 
   let turned = 0;
   return {
+    /** The right side of the projector's case, where its button goes. */
+    beside: [spot[0] + 0.3 * SCALE, spot[1] + 0.18 * SCALE, spot[2]],
     /** `state`: open 0..1 is the curtain, house 0..1 the lights in the room, lit 0..1 the film; speed turns the reels.
         `floorLine`: what is below it on the screen (-1 at the bottom, 1 at the top) lies behind the console. */
     draw(view, time, state, film, seconds, floorLine = -1) {

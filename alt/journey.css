@@ -125,7 +125,7 @@ button { cursor: pointer; }
 .big-ring .dial__shut { position: absolute; left: 50%; translate: -50% 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; corner-shape: round; --gd-color-glass: rgba(30, 11, 0, .5); }
 .dial__shut svg { width: 18px; height: 18px; }
 /* While the ring or a photograph is open, the controls underneath step aside. */
-body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; transition: opacity var(--gd-duration-base) var(--gd-ease-s); }
+body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk, .projector-sound) { opacity: 0; transition: opacity var(--gd-duration-base) var(--gd-ease-s); }
 
 /* ---------- a photograph, whole ---------- */
 .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff; overflow: hidden; touch-action: none; }
@@ -136,7 +136,10 @@ body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; tra
 .viewer__bar svg { width: 18px; height: 18px; }
 .viewer__count { min-width: 84px; margin: 0; text-align: center; font: 600 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px rgba(14, 5, 0, .8); }
 
-/* ---------- the console in the hall ---------- */
+/* ---------- the console in the hall, and the button beside the projector (placed by alt/js/theatre.js) ---------- */
+.projector-sound { position: fixed; left: 0; top: 0; z-index: 9; animation: comes var(--gd-duration-base) var(--gd-ease-s); }
+.projector-sound[hidden] { display: none; }
+@keyframes comes { from { opacity: 0; } }
 .desk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; transition: translate var(--duration-scene) var(--gd-ease-s); }
 .desk.is-low { translate: 0 110%; }
 @media (max-height: 560px) and (orientation: landscape) { .desk { left: auto; top: 0; width: 328px; box-sizing: border-box; } .desk.is-low { translate: 110% 0; } [data-at="hall"] .dock { right: 328px; } }

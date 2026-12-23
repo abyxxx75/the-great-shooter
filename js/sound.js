@@ -138,13 +138,8 @@ const draw = (inside) => `<svg viewBox="0 0 24 24" fill="currentColor" stroke="n
 const ON = draw(`${SPEAKER}<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/>`);
 const OFF = draw(`<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${SPEAKER}<path d="m16.4 9.8 4.4 4.4m0-4.4-4.4 4.4"/></g>`);
 
-/** The projector runs softly under the music: a way out for the machine alone, in both cinemas. */
-export function underMusic(audio, out) {
-  const soft = audio.createGain();
-  soft.gain.value = 0.36;
-  soft.connect(out);
-  return soft;
-}
+/** How loud the projector runs in both cinemas: softly under the music, and by itself when the Music knob is off. */
+export const PROJECTOR = loudness(0.6) * 0.72;
 /** The speaker, with its waves or crossed out. */
 export const speaker = (on) => (on ? ON : OFF);
 
@@ -173,4 +168,33 @@ export function createSoundButton({ className, hasSound = () => true, wake = () 
   listeners.add(show);
   show();
   return { element: button, show };
+}
+
+/** The button beside the projector, in both cinemas: it silences that machine alone and leaves the music to its knob. */
+export function createProjectorButton(onChange) {
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'projector-sound gd-button gd-glass gd-button-icon' });
+  let on = visit.get('projector') ?? true;
+  let pressed = null; // as in the sound button above
+  let shown = null;
+  function show() {
+    const next = isHeard() && on;
+    if (next === shown) return;
+    shown = next;
+    button.innerHTML = speaker(shown);
+    button.title = shown ? 'Mute projector' : 'Projector sound on';
+    button.setAttribute('aria-label', button.title);
+  }
+  button.addEventListener('pointerdown', () => { pressed = shown; });
+  button.addEventListener('click', () => {
+    on = !(pressed ?? shown);
+    pressed = null;
+    visit.set('projector', on);
+    if (on && muted) sound.setMuted(false);
+    onChange(on);
+    show();
+  });
+  listeners.add(show);
+  onChange(on);
+  show();
+  return button;
 }

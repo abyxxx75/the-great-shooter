@@ -1,13 +1,14 @@
 /* The way between the 2D and the 3D site is the sand clock of the logo. It draws itself in one line, its sand runs while
-   the other site loads, and when that site stands the clock turns over and lets you in. To 3D it turns to the right, back
-   to 2D to the left. This runs in <head>, so that the first paint of the page you come to already shows the clock, with
-   its sand where it was. Only transform and opacity move, so it runs on while a page is busy loading.
+   the other site loads, and when that site stands the clock turns over, once, and lets you in. To 3D it turns to the
+   right, back to 2D to the left. This runs in <head>, so that the first paint of the page you come to already shows the
+   clock, with its sand where it was. Only transform and opacity move, so it runs on while a page is busy loading.
    window.tgsSun also draws the sun of the switch (js/sun-switch.js). */
 (() => {
   const KEY = 'tgs-sunlight', TAU = Math.PI * 2;
   const S = 'cubic-bezier(.65,0,.35,1)';
-  const SHORT = 160, NORMAL = 280, SLOW = 480, TURN = 640, RUN = 1600; // ms
-  const HALF = RUN + TURN; // the sand runs down and the clock turns: twice this and it stands as it began
+  const SHORT = 160, NORMAL = 280, SLOW = 480, LONGEST = 16000; // ms
+  /** How much of the sand is down after `ms`: most of it soon, the last of it only when the other site stands. */
+  const down = (ms) => { const t = ms * ms / (ms + 160); return 0.86 * (1 - Math.exp(-t / 800)) + 0.1 * (1 - Math.exp(-t / 4000)); };
   const root = document.documentElement;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const deep = document.currentScript.hasAttribute('data-waits'); // true on the 3D site
@@ -55,7 +56,7 @@
     return paper;
   }
 
-  let dark = null, clock = null, runs = [];
+  let dark = null, clock = null, runs = [], finish = null;
   const put = (parent, css, inside = '') => { const part = document.createElement('div'); part.style.cssText = `position:absolute;${css}`; part.innerHTML = inside; parent.append(part); return part; };
 
   /** Lays the dark over the page, with the clock in the middle. `side` 1 turns it to the right, -1 to the left. */
@@ -75,35 +76,36 @@
       ring.append(sand(r));
       return ring;
     });
-    const falls = [0, 180].map((degrees) => {
-      const fall = put(clock, `left:${middle - 1}px;top:${middle - tall * 0.06}px;width:2px;height:${tall * (0.06 + RING + ROOM)}px;overflow:hidden;opacity:0;transform-origin:1px ${tall * 0.06}px;rotate:${degrees}deg`,
-        '<i style="left:0;bottom:0;width:2px;height:800%;background:radial-gradient(circle,#ffd69e 1px,transparent 1.2px) 0 0/2px 6px"></i>');
-      fall.className = 'sand-fall';
-      return fall;
-    });
-    const at = (radii) => `translateY(${radii * r}px)`;
-    const FULL = at(0), GONE = at(LENGTH + 0.1), ABOVE = at(-LENGTH);
+    const high = tall * (0.06 + RING + ROOM);
+    const fall = put(clock, `left:${middle - 1}px;top:${middle - tall * 0.06}px;width:2px;height:${high}px;overflow:hidden;opacity:0`,
+      '<i style="left:0;bottom:0;width:2px;height:800%;background:radial-gradient(circle,#ffd69e 1px,transparent 1.2px) 0 0/2px 6px"></i>');
+    fall.className = 'sand-fall';
     const [upper, lower] = rings.map((ring) => ring.firstChild);
-    if (still) { lower.style.transform = ABOVE; return; }
-    const DOWN = RUN / HALF / 2; // the share of the whole round after which the sand is down
-    const loop = (part, frames) => {
-      const run = part.animate(frames.map((frame) => ({ easing: S, ...frame })), { duration: HALF * 2, iterations: Infinity });
-      run.pause(); runs.push(run);
+    const lies = (share) => [`translateY(${share * (LENGTH + 0.1) * r}px)`, `translateY(${(share - 1) * LENGTH * r}px)`];
+    if (still) { lower.style.transform = lies(0)[1]; return; }
+    const start = (part, frames, timing) => { const one = part.animate(frames, timing); one.pause(); runs.push(one); };
+    const times = Array.from({ length: 65 }, (_, i) => (i / 64) ** 2.4); // close together at first, where the sand is quick
+    [upper, lower].forEach((part, i) => start(part, times.map((offset) => ({ offset, transform: lies(down(offset * LONGEST))[i] })), { duration: LONGEST, fill: 'both' }));
+    start(fall, [{ opacity: 0 }, { opacity: 1 }], { duration: SHORT, easing: S, fill: 'both' });
+    start(fall.firstChild, [{ transform: 'none' }, { transform: `translateY(${Math.floor(high) * 6}px)` }], { duration: 960, iterations: Infinity }); // the stream is even, so its round has no seam
+
+    /** The last sand falls while the clock leans back, and then it turns over. Set out in one go, so a busy page cannot break it. */
+    finish = () => {
+      const share = down(Math.min(LONGEST, runs[0].currentTime)), rest = { duration: NORMAL, easing: S, fill: 'forwards' };
+      [upper, lower].forEach((part, i) => part.animate([{ transform: lies(share)[i] }, { transform: lies(1)[i] }], rest));
+      fall.animate([{ opacity: 1 }, { opacity: 0 }], rest);
+      clock.animate([
+        { transform: 'rotate(0deg) scale(1)', easing: S },
+        { transform: `rotate(${-16 * side}deg) scale(.92)`, easing: S, offset: NORMAL / (NORMAL + SLOW) },
+        { transform: `rotate(${180 * side}deg) scale(1.2)` },
+      ], { duration: NORMAL + SLOW, fill: 'forwards' });
     };
-    loop(clock, [[0, 0], [DOWN, 0], [0.5, 180], [0.5 + DOWN, 180], [1, 360]].map(([offset, turned]) => ({ offset, transform: `rotate(${turned * side}deg)` })));
-    loop(upper, [[0, FULL], [DOWN, GONE], [0.5, GONE], [0.5, ABOVE], [0.5 + DOWN, FULL], [1, FULL]].map(([offset, transform]) => ({ offset, transform })));
-    loop(lower, [[0, ABOVE], [DOWN, FULL], [0.5, FULL], [0.5 + DOWN, GONE], [1, GONE]].map(([offset, transform]) => ({ offset, transform })));
-    falls.forEach((fall, i) => {
-      const from = i / 2;
-      loop(fall, [[0, 0], ...(i ? [[from, 0]] : []), [from + DOWN * 0.12, 1], [from + DOWN * 0.8, 1], [from + DOWN, 0], [1, 0]].map(([offset, opacity]) => ({ offset, opacity })));
-      loop(fall.firstChild, [[0, 0], ...(i ? [[from, 0]] : []), [from + DOWN, 80], [1, 80]].map(([offset, y]) => ({ offset, transform: `translateY(${y}%)` })));
-    });
   }
   /** Lets the sand run, from `ms` after its beginning. */
   function run(ms) { for (const one of runs) { one.currentTime = ms; one.play(); } }
   function clear() {
     for (const one of runs) one.cancel();
-    dark?.remove(); dark = clock = null; runs = [];
+    dark?.remove(); dark = clock = finish = null; runs = [];
   }
 
   const [came, side] = (() => { try { return (sessionStorage.getItem(KEY) ?? '0 1').split(' ').map(Number); } catch { return [0, 1]; } })();
@@ -124,31 +126,17 @@
 
   let landing = false, leaving = false;
   const openers = [], shown = () => { for (const tell of openers.splice(0)) tell(); };
-  /** The page stands: the last sand falls, the clock turns over, and the page is there. `opens` is called when it starts to show. */
+  /** The page stands: the last sand falls, the clock turns over once, and the page is there. `opens` is called when it starts to show. */
   async function land(opens) {
     if (typeof opens === 'function') openers.push(opens);
     if (landing || leaving) return; // a late timer of the arrival must not end the clock of the next way out
     landing = true;
     if (dark) await calm();
     if (!dark) { shown(); landing = false; return; }
-    let turns = 0; // the dark goes while the clock ends its turn
-    if (runs.length) {
-      // every run gets an exact end, so a busy page can come late to it without the clock going round once more
-      const now = runs[0].currentTime, half = Math.floor(now / HALF), falling = now % HALF < RUN;
-      const end = half * HALF + (falling ? RUN : HALF);
-      for (const one of runs) {
-        one.effect.updateTiming({ iterations: end / HALF / 2, fill: 'forwards' });
-        if (falling) one.playbackRate = Math.max(1, (end - now) / SLOW);
-      }
-      if (falling) {
-        await ended(runs[0]);
-        clock.animate([half, half + 1].map((turned) => ({ transform: `rotate(${turned * 180 * side}deg)` })), { duration: TURN, easing: S, fill: 'forwards' });
-      }
-      turns = Math.max(0, (falling ? TURN : end - now) - NORMAL);
-      clock.animate([{ opacity: 1 }, { opacity: 0 }], { duration: NORMAL, delay: turns, easing: S, fill: 'forwards' });
-    }
+    const turns = finish ? NORMAL + 200 : 0; // the dark goes in the middle of the turn, where it is quickest
+    finish?.();
     setTimeout(shown, turns);
-    await ended(dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: still ? SHORT : SLOW, delay: turns, easing: S, fill: 'forwards' }));
+    await Promise.race([wait(turns + SLOW), ended(dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: still ? SHORT : NORMAL, delay: turns, easing: S, fill: 'forwards' }))]);
     clear(); landing = false;
     shown(); // for a call that came while the page was opening
   }
@@ -165,19 +153,19 @@
       const way = deep ? -1 : 1;
       cover(way);
       const comes = (part, duration, delay = 0) => part.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay, easing: S, fill: 'both' });
-      if (still) await ended(comes(dark, SHORT));
+      if (still) await Promise.race([wait(NORMAL), ended(comes(dark, SHORT))]);
       else {
         const [mask, ribbon] = clock.querySelectorAll('path');
         ribbon.setAttribute('mask', 'url(#sand-line)');
-        await ended(
-          comes(dark, NORMAL),
-          mask.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: TURN, delay: SHORT, easing: S, fill: 'both' }),
-          ...[...clock.querySelectorAll('.sand-ring')].map((ring) => comes(ring, NORMAL, SLOW)),
-        );
+        // a page that draws slowly must not hold up the way out: each wait has an end
+        await Promise.race([wait(SLOW + SHORT), ended(
+          comes(dark, SHORT),
+          mask.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: SLOW, easing: S, fill: 'both' }),
+          ...[...clock.querySelectorAll('.sand-ring')].map((ring) => comes(ring, NORMAL, SLOW - NORMAL)),
+        )]);
         ribbon.removeAttribute('mask');
         run(0);
-        await Promise.all(runs.map((one) => one.ready)); // else Safari leaves with the sand standing still
-        await wait(SHORT);
+        await Promise.race([wait(SHORT), Promise.all(runs.map((one) => one.ready))]); // else Safari leaves with the sand standing still
       }
       try { sessionStorage.setItem(KEY, `${Date.now() - (runs[0]?.currentTime ?? 0)} ${way}`); } catch { /* The next page opens plainly. */ }
       location.href = href;

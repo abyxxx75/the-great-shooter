@@ -20,7 +20,7 @@ Asked for by the owner after using the live site on a phone:
 - **Mute:** one button on both cinemas' consoles (`createMute` in `js/console.js`) for music and projector.
 - **Both cinemas** keep their own looks and work the same. Their Music knobs share `cinema-music` in sessionStorage.
 - **Real colour** takes Orange scale off in the 3D cinema as well. The camera page has its own Orange scale button (`.gate .orange-scale`), the same setting as everywhere.
-- **Between 2D and 3D:** the sun flight is gone, the owner did not like it. A plain dark fade stands in (`js/sunlight.js`) until new animations for both directions are chosen.
+- **Between 2D and 3D:** a small sand clock made from the logo mark (`js/sunlight.js`), the same for both directions. A line draws it, sand falls while the other site loads, it turns over and the page is there: to the right going to 3D, to the left going to 2D. With reduced motion it stands still and only fades. The 3D site draws its first picture behind the clock and starts when `tgsSun.land` calls back. Rejected before: the sun flight, a film strip, a focus pull, camera bellows. Not yet approved by the owner.
 - `css/film-ui.css` opts in to page view transitions and the 3D page does not, so the browser logs a harmless "ViewTransition opt-in disabled" when switching.
 - With reduced motion the galleries show no cinema button (as before, `js/games.js`).
 - Checked with real clicks in Chrome and measured sound: all four galleries' cinemas on both sides, at 1280 and 375 wide; layouts also at 360, 768 and 812x375. The 2D cinema also in the iPhone 16 simulator. Not on a real phone.

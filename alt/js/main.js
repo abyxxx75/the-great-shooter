@@ -1205,22 +1205,20 @@ async function start() {
     if (direct === 'cinema') { prepareHall(); curtainUp = theatre.enter(place.id); sit(); }
     fade(0);
   } else {
-    // from the 2D site the small lens comes into focus (js/sunlight.js), and that is the opening
+    // from the 2D site the small lens bursts open (js/sunlight.js), and that is the opening
     const behindLens = window.tgsSun.shining;
     if (behindLens) {
-      // the first drawing of the lake holds everything up, so it is done before that
       opening.skip(); dim = dimGoal = 0;
-      await engine.built(); await pause();
-      drawLake(FROM.eye, FROM.to);
       await pause();
       await new Promise((opens) => { window.tgsSun.land(opens); });
     } else await opening.open(() => { dim = dimGoal = 0; });
     go('camera');
     $('.gate').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, fill: 'backwards', easing: 'cubic-bezier(.65,0,.35,1)' });
     // the lake is drawn once out of sight: the first time takes longest, and the first turn of the camera must not wait for it
+    if (behindLens) await new Promise((resolve) => { setTimeout(resolve, 640); }); // not while the lens still opens
     await engine.built();
     await pause();
-    if (!behindLens && at === 'camera') drawLake(FROM.eye, FROM.to);
+    if (at === 'camera') drawLake(FROM.eye, FROM.to);
     nowCalm();
   }
 }

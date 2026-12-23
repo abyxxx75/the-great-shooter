@@ -1,26 +1,23 @@
 /* What you see while the place is being built: a camera lens from the front, pulling focus. It is drawn in alt/index.html and
-   alt/journey.css, so that it stands before any program has come. As the parts come in, its scale turns from near to far and the
-   far lights in its glass come down from wide soft rings to sharp points. Then it settles on the lens of the camera behind it, and the light opens. */
-const OPEN = 1920, SETTLE = 480; // milliseconds
+   alt/journey.css, so that it stands before any program has come. As the parts come in, its scale turns from
+   near to far. Its glass stays dark and clean. Then it settles on the lens of the camera behind it, and the light opens. */
+const OPEN = 1280, SETTLE = 160; // milliseconds
 const GROUND = [14 / 255, 5 / 255, 0]; // --gd-color-ground-deep
 const EASE = 'cubic-bezier(.65, 0, .35, 1)';
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const flow = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
-/* The dark draws back from the lens. A warm edge goes with it, and a few soft reflections slide along one line, as in a real lens. */
+/* The dark draws back from the lens. A warm edge goes with it. */
 const LIGHT = [`out vec2 uv; void main() { vec2 c = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = c; gl_Position = vec4(c * 2. - 1., 0., 1.); }`, `
 in vec2 uv; out vec4 colour; uniform vec2 centre, size_; uniform float far, open; uniform vec3 ground;
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - .5; }
-float disc(vec2 p, vec2 at, float r) { return 1. - smoothstep(r * .5, r, distance(p, at)); }
 void main() {
   vec2 p = (uv * size_ - centre) / far;
   float d = length(p), there = sin(min(1., open * 1.25) * 3.14159);
   float a = smoothstep(0., .74, d + .74 - open * 1.78); a = a * a * (3. - 2. * a);
   float edge = (d - open * 1.78 + .4) / .2;
-  float warm = exp(-d * d * mix(60., 5., open)) * .4 + exp(-edge * edge) * .1;
-  vec2 line = vec2(.82, .57) * (.35 + open * .9); float unit = min(size_.x, size_.y) / far;
-  float glass = disc(p, line * .3, unit * .05) * .16 + disc(p, line * .52, unit * .13) * .09 + disc(p, line * -.34, unit * .08) * .12 + disc(p, line * -.62, unit * .2) * .07;
-  vec3 light = vec3(1., .58, .24) * warm * (1. - a * .5) + vec3(1., .7, .42) * glass;
+  float warm = exp(-d * d * mix(60., 5., open)) * .16 + exp(-edge * edge) * .1;
+  vec3 light = vec3(1., .58, .24) * warm * (1. - a * .5);
   colour = vec4(ground * a + light * there + grain(gl_FragCoord.xy) / 160., a);
 }`];
 

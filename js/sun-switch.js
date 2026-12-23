@@ -1,5 +1,5 @@
 /* The switch between the 2D and the 3D site is the sun. In 2D it is a printed disc, in 3D a ball of light over the water.
-   Pressed, the sun crosses over while it gets dark, and the start page of the other site comes up (js/sunlight.js). */
+   Pressed, the lens spins while it gets dark, and bursts open on the start page of the other site (js/sunlight.js). */
 const TAU = Math.PI * 2;
 const WIDE = 104, HIGH = 44, SHORE = 30; // as in css/sun-switch.css; the water begins at SHORE
 const mix = (a, b, t) => a + (b - a) * t;
@@ -9,6 +9,31 @@ const tween = (ms, paint) => new Promise((done) => {
   const step = (now) => { const t = Math.min(1, Math.max(0, (now - begin) / ms)); paint(ease(t)); if (t < 1) requestAnimationFrame(step); else done(); };
   requestAnimationFrame(step);
 });
+
+/** Fetches the page at `href` and the programs and styles it names, once, so that they are here when you go there. */
+let fetched = false;
+async function fetchAhead(href) {
+  if (fetched) return;
+  fetched = true;
+  const get = (url) => {
+    const link = document.createElement('link');
+    if (link.relList.supports?.('prefetch')) document.head.append(Object.assign(link, { rel: 'prefetch', href: url }));
+    else fetch(url, { priority: 'low' }).catch(() => {}); // Safari
+  };
+  try {
+    get(href);
+    const page = new DOMParser().parseFromString(await (await fetch(href)).text(), 'text/html');
+    const base = new URL(page.querySelector('base')?.getAttribute('href') ?? '.', href);
+    for (const part of page.querySelectorAll('link[rel=modulepreload], link[rel=stylesheet], link[rel=preload], script[src]')) {
+      const url = new URL(part.getAttribute('href') ?? part.getAttribute('src'), base);
+      if (url.origin === location.origin) get(url.href);
+    }
+    if (page.querySelector('script[data-waits]')) { // the 3D site asks for the light of its room in a script
+      let room; try { room = localStorage.getItem('great-shooter-room'); } catch { /* not allowed here */ }
+      get(new URL(`alt/rooms/${room === 'studio' ? room : 'darkroom'}.light`, base).href);
+    }
+  } catch { /* It is fetched on the way, then. */ }
+}
 
 /** `deep` is true on the 3D site. The switch always leads to the start page of the other one. */
 export function createSunSwitch({ deep }) {
@@ -71,7 +96,11 @@ export function createSunSwitch({ deep }) {
 
   link.addEventListener('pointerenter', (event) => { over = event.pointerType === 'mouse'; wake(); });
   link.addEventListener('pointerleave', () => { over = false; wake(); });
-  link.addEventListener('pointerdown', () => document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: link.href })), { once: true });
+  // the other site is fetched before you press: when the pointer comes near, or in a quiet moment
+  const ahead = () => fetchAhead(link.href);
+  for (const sign of ['pointerenter', 'focus', 'pointerdown']) link.addEventListener(sign, ahead, { once: true });
+  const quiet = () => setTimeout(() => (window.requestIdleCallback ?? setTimeout)(ahead), 2000);
+  if (!navigator.connection?.saveData) { if (document.readyState === 'complete') quiet(); else addEventListener('load', quiet, { once: true }); }
 
   link.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // another tab is the browser's business

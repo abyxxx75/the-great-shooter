@@ -34,10 +34,7 @@ button { cursor: pointer; }
 .lens__grip { stroke-width: 8; stroke-opacity: .2; stroke-dasharray: 2 2; }
 .lens__scale text { font: 700 10px/1 var(--gd-font-display); fill: #f4e6d6; stroke: none; text-anchor: middle; }
 .lens__glass { position: absolute; inset: 22%; border-radius: 50%; corner-shape: round; overflow: hidden; background: radial-gradient(closest-side, transparent 41%, rgba(255, 190, 120, .12) 42% 42.6%, transparent 44% 63%, rgba(255, 190, 120, .09) 64% 64.6%, transparent 66%), radial-gradient(circle at 50% 42%, #2c1306, #140700 62%, #0a0300); box-shadow: inset 0 0 0 1px rgba(255, 190, 120, .16), inset 0 0 0 12px rgba(8, 3, 0, .5), inset 0 0 0 13px rgba(255, 190, 120, .1); }
-/* far lights in the glass: wide soft rings while they are out of focus, sharp points when everything stands */
-.lens__light { --near: calc(1 - var(--loaded, 0)); position: absolute; left: var(--x); top: var(--y); width: 34%; height: 34%; margin: -17%; border-radius: 50%; corner-shape: round; background: radial-gradient(closest-side, rgba(255, 176, 96, .2) 0 80%, rgba(255, 206, 140, .5) 91%, transparent); opacity: calc(.9 - var(--near) * .3); transform: scale(calc(.1 + var(--near) * var(--wide, 1))); transition: transform 640ms var(--gd-ease-s), opacity 640ms var(--gd-ease-s); will-change: transform; }
-.lens__light::after { content: ''; position: absolute; inset: 0; border-radius: inherit; corner-shape: round; background: radial-gradient(closest-side, #ffe6bc 0 40%, rgba(255, 160, 70, .8) 70%, transparent); opacity: var(--loaded, 0); transition: opacity 640ms var(--gd-ease-s); }
-.lens__shine { position: absolute; inset: 0; background: radial-gradient(circle at 30% 26%, rgba(255, 214, 160, .3), transparent 16%), radial-gradient(circle at 40% 37%, rgba(255, 170, 90, .2), transparent 9%), radial-gradient(circle at 70% 74%, rgba(255, 170, 90, .16), transparent 22%); transform: translate(calc(var(--loaded, 0) * 9% - 5%), calc(var(--loaded, 0) * 9% - 5%)); transition: transform 640ms var(--gd-ease-s); }
+.lens__shine { position: absolute; inset: 0; background: linear-gradient(150deg, rgba(255, 206, 150, .12), transparent 46%); }
 @keyframes lens-seek { from { rotate: -3deg; } to { rotate: 3deg; } }
 @media (prefers-reduced-motion: reduce) { .lens__scale { animation: none; } .lens *:not(.lens__come) { transition: none; } }
 

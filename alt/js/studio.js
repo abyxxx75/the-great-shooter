@@ -227,8 +227,6 @@ export function createStudio(engine, cloth, programs, lens, room) {
         (through === 'lens' ? hole : rear.screen).draw();
         gl.colorMask(true, true, true, true);
       }
-      P.backdrop.use({ blur: room.blur, room: room.picture, cloth, roomView: room.matrix, eye: view.eye, ahead: view.ahead, right: view.right, up: view.up, open: [view.tan * view.aspect, view.tan], board: BOARD, lift });
-      engine.cover();
       const onBack = (base) => {
         P.solid.set({ model: base }); rear.solid.draw();
         counter.draw(P.solid, M.all(base, behind, M.move(COUNTER.x, COUNTER.y, COUNTER.z)));
@@ -272,6 +270,9 @@ export function createStudio(engine, cloth, programs, lens, room) {
       const flip = M.all(M.move(0, 2 * FLOOR, 0), M.size(1, -1, 1));
       if (!hidden) display(M.by(flip, model));
       parts(M.by(flip, model), 1);
+      // the room stands behind everything, so it is painted only where neither the camera nor its reflection is
+      P.backdrop.use({ blur: room.blur, room: room.picture, cloth, roomView: room.matrix, eye: view.eye, ahead: view.ahead, right: view.right, up: view.up, open: [view.tan * view.aspect, view.tan], board: BOARD, lift });
+      engine.cover();
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       P.table.use(light, { view: view.matrix, eye: view.eye, cloth, model: M.one(), lift, turned: [Math.cos(spin), Math.sin(spin)], board: BOARD, roomTone: room.tone() });
       table.draw();

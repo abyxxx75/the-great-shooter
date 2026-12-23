@@ -1,6 +1,8 @@
 /* A photograph comes to you, whole and in its own shape. Arrows, a swipe or the keys go to the next one; Escape, the
    cross or a click beside it sends it back to its place on the water. */
 import { clamp } from './gl.js';
+import { fullResolution } from '../../js/full-resolution.js';
+import { slowLine } from '../../js/line.js';
 
 const CURVE = 'cubic-bezier(.65,0,.35,1)';
 const ICON = {
@@ -42,6 +44,9 @@ export function createViewer(dialog, { still, spot, onMove }) {
     const { w, h } = room(photo);
     image.style.width = `${w}px`; image.style.height = `${h}px`;
     image.style.backgroundImage = `url(${photo.middle})`; // the middle size is already here while the full one loads
+    const lighter = `assets/photos/middle/${photo.file.replace('.jpg', '.webp')}`;
+    image.sizes = `${Math.round(w)}px`;
+    image.srcset = fullResolution() ? `assets/photos/${photo.file} 1600w` : photo.ratio > 1 || slowLine() ? `${lighter} 1600w` : `${lighter} 1200w, assets/photos/${photo.file} 1600w`;
     image.src = `assets/photos/${photo.file}`;
     image.decoding = 'async';
     return image;
@@ -76,8 +81,8 @@ export function createViewer(dialog, { still, spot, onMove }) {
     frame = make(at);
     dialog.prepend(frame);
     const far = still() ? 0 : innerWidth * 0.6 * way;
-    old.animate([{ opacity: 1, transform: `translateX(${shift}px)` }, { opacity: 0, transform: `translateX(${-far}px)` }], { duration: 320, easing: CURVE, fill: 'forwards' }).finished.then(() => old.remove());
-    frame.animate([{ opacity: 0, transform: `translateX(${far}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: CURVE });
+    old.animate([{ opacity: 1, transform: `translateX(${shift}px)` }, { opacity: 0, transform: `translateX(${-far}px)` }], { duration: 280, easing: CURVE, fill: 'forwards' }).finished.then(() => old.remove());
+    frame.animate([{ opacity: 0, transform: `translateX(${far}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, easing: CURVE });
     shift = 0;
     tell();
   }

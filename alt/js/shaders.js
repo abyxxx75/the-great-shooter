@@ -85,7 +85,7 @@ void main() {
 export const SKY = [`uniform vec3 ahead, right, up; uniform vec2 open; uniform mat4 frame; out vec3 way;
 void main() { vec2 p = vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1.; way = ahead + right * p.x * open.x + up * p.y * open.y; gl_Position = frame * vec4(p, 1., 1.); }`,
 `${AIR}
-in vec3 way; out vec4 colour; uniform sampler2D moonFace; uniform float mirror;
+in vec3 way; out vec4 colour; uniform sampler2D moonFace; uniform float mirror, moonUp;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
   vec3 d = normalize(way);
@@ -118,7 +118,7 @@ void main() {
     vec3 r = normalize(cross(sunDir, vec3(0, 1, 0))); vec3 u = cross(r, sunDir);
     vec2 m = vec2(dot(d, r), dot(d, u)) / .027;
     vec4 face = texture(moonFace, m * .48 + .5);
-    c = mix(c, pow(face.rgb, vec3(2.2)) * disc * 1.15, smoothstep(.98, .93, length(m)) * moon * (1. - over * .6));
+    c = mix(c, pow(face.rgb, vec3(2.2)) * disc * 1.15, smoothstep(.98, .93, length(m)) * moon * moonUp * (1. - over * .6));
   }
   c += glow * disc * (1. - moon) * smoothstep(.021, .017, a) * (1. - over * .8);
   colour = vec4(c, 1.);
@@ -279,6 +279,9 @@ uniform mat4 view, model; uniform vec3 stretch; out vec3 p, n, own, tone; out ve
 void main() { vec4 w = model * vec4(at, 1.); p = w.xyz; own = at; n = mat3(model) * (normal * stretch); uv = place; tone = tint; kind = int(stuff + .5); gl_Position = view * w; }`,
 `${AIR}${BUMP}${FALL}
 in vec3 p, n, own, tone; in vec2 uv; flat in int kind; out vec4 colour; ${LAMPS}
+#ifdef HALL
+const int scene = 2; const float pushed = 0.; uniform float hall, screenLit; uniform vec3 screenAt, screenLight;
+#else
 uniform int scene; uniform float mirror, bead, engrave, hall, screenLit; uniform vec3 screenAt, screenLight; uniform sampler2D names, logo, marks; uniform vec4 within; uniform mat4 model; uniform vec3 frameAt; uniform vec2 cup; uniform float out_, chosen, warm, pushed, gone, word, run, wet; uniform vec2 crop; uniform vec3 neon, tower;
 vec3 window_(vec3 d) { // what black glass shows: a tall window on the left with its bars, and a strip of light on the right
   vec3 c = normalize(vec3(-.46, .1, .88)), r = vec3(0., 1., 0.), u = normalize(cross(c, r)); float k = max(dot(d, c), .001);
@@ -286,9 +289,12 @@ vec3 window_(vec3 d) { // what black glass shows: a tall window on the left with
   vec3 l = (sun * .8 + glow * .5 + .25) * smoothstep(.02, -.02, abs(q.x - .06) - .34) * smoothstep(.02, -.02, abs(q.y) - .13) * bars.x * bars.y * step(.0011, k);
   return l + (glow * .3 + sun * .12 + .08) * soft(d, normalize(vec3(.62, .1, .78)), vec3(0, 1, 0), vec2(.05, .8), .03) + vec3(.01, .006, .004);
 }
+#endif
 vec3 around(vec3 d, float rough) {
+#ifndef HALL
   if (scene == 0) return studio(d, rough);
   if (scene == 1) { vec3 c = air(vec3(d.x, abs(d.y), d.z)) * mix(.45, 1., smoothstep(-.25, .25, d.y)); return mix(c, vec3(dot(c, vec3(.3, .5, .2))), .6); }
+#endif
   vec3 l = normalize(screenAt - p);
   return vec3(.03, .012, .004) + vec3(.62, .33, .15) * (.3 + hall) * (smoothstep(.1, .9, d.y) * .8 + smoothstep(.3, 1., d.z) * .7) + screenLight * screenLit * pow(max(dot(d, l), 0.), mix(60., 6., rough)) + vec3(.5, .2, .06) * hall * pow(max(abs(d.x), 0.), 6.) * .5;
 }
@@ -300,11 +306,15 @@ vec3 hallLight(vec3 m) {
   return c + vec3(.03, .015, .008) * (.3 + hall);
 }
 void main() {
+#ifndef HALL
   if (mirror > .5 && p.y < -.02) discard;
   if (gone > 0.) { vec2 q = floor(gl_FragCoord.xy); if (fract(52.9829 * fract(dot(q, vec2(.06711, .00584)))) < gone) discard; } // it goes into the mist
   if (within.w > 0. && length(cross(p, within.xyz)) > within.w) discard; // the blades stay inside the barrel
+#endif
   vec3 m = normalize(n); vec3 v = normalize(eye - p); if (scene != 1 && dot(m, v) < 0.) m = -m;
+#ifndef HALL
   if (kind == 17) { colour = vec4(tone + window_(reflect(-v, m)) * (.05 + .95 * pow(1. - max(dot(m, v), 0.), 5.)), 1.); return; } // black glass
+#endif
   vec3 body = tone; float metal = 0., rough = .8, gleam = 1.; vec3 shine = vec3(0.);
   vec4 grit = texture(cloth, own.xy * .21 + own.z * .13);
   float close = smoothstep(60., 8., length(p - eye));
@@ -313,8 +323,13 @@ void main() {
   else if (kind == 2) { metal = 1.; float g = texture(cloth, vec2(own.x * .06 + own.z * .05, own.y * 5.)).a; rough = .2 + g * .16; body *= (.86 + g * .22) * (1. - pushed * .5); m = bump(m, p, texture(cloth, own.xy * 1.6).a * .0003, 1.); } // a key that is down lies in the shade of its bed
   else if (kind == 3) { rough = .36; body = tone * (.8 + .4 * grit.a); m = bump(m, p, texture(cloth, own.xy * 2.5 + own.z).a * .0006, 1.); gleam = 1.5; }
   else if (kind == 4) { vec2 q = uv * 1.15; float g = texture(cloth, q).b; float h = smoothstep(.0, .55, g); m = bump(m, p, -h * .009, 1.); body *= .5 + .7 * (1. - h); rough = .5; }
-  else if (kind == 5) { rough = 1.; body *= .7 + .5 * texture(cloth, uv * .8).a; shine = tone * pow(1. - max(dot(m, v), 0.), 3.) * .5 * hallLight(m); gleam = .1; }
+  else if (kind == 5) { rough = 1.; body *= .7 + .5 * texture(cloth, uv * .8).a; shine = tone * pow(1. - max(dot(m, v), 0.), 3.) * .5; gleam = .1;
+#ifndef HALL
+    shine *= hallLight(m);
+#endif
+  }
   else if (kind == 6) { shine = tone * (scene == 2 ? .25 + hall : lamps); }
+#ifndef HALL
   else if (kind == 7) { rough = .05; gleam = 2.4; shine = tone * lamps * (scene == 1 ? 1. : 0.); if (scene == 1 && p.y < 4.6) { float fold = sin(p.x * 9. + sin(p.x * 23.) * .7); shine *= mix(.34, 1.15, smoothstep(1., 4.2, p.y)) * (.8 + .2 * fold) * mix(vec3(1., .74, .5), vec3(1.), smoothstep(1., 3.6, p.y)); } if (scene == 1 && p.y > 4.6) shine = shine.r * .62 * tower * (.9 + .1 * sin(time * 7. + p.y * 2.) * step(1.1, tower.r)); body = vec3(.01); }
   else if (kind == 9) { float a = texture(cloth, own.xz * .17 + own.y * .11).r, b = texture(cloth, own.xy * .62 + own.z * .43).g; body *= .55 + .9 * mix(a, b, .5); m = bump(m, p, a * .34 + b * .12, .9); rough = .95; gleam = .5; if (wet > .01) { body *= 1. - .45 * wet; rough = mix(.95, .12, wet * smoothstep(.3, .9, m.y)); gleam = .5 + 1.1 * wet; } }
   else if (kind == 10) { float g = texture(cloth, uv * vec2(1.4, .22)).r; body *= .5 + g; m = bump(m, p, g * .05, 1.); rough = 1.; gleam = .3; }
@@ -328,7 +343,9 @@ void main() {
     shine += vec3(1.6, .62, .12) * exp(-pow((degrees(atan(own.y, own.x)) - bead) / 5., 2.)) * smoothstep(.06, .0, abs(length(own.xy) - .8)) * 1.5;
   }
   else if (kind == 12) { rough = .36; gleam = 1.5; vec4 cut = texture(logo, uv); vec3 paint_ = cut.r > .5 ? vec3(1., .4, .03) : vec3(.88, .8, .7); body = mix(tone, paint_, cut.a); shine = (scene == 0 ? tone * (1. - cut.a) * (.1 + max(lamps - 1., 0.) * 5.5) * step(.1, tone.r) : vec3(0.)) + paint_ * cut.a * (cut.r > .5 ? .34 : .13) + (scene == 0 ? vec3(1., .5, .16) * cut.a * max(lamps - 1., 0.) * 1.1 : scene == 1 ? paint_ * cut.a * lamps * .9 + tone * lamps * .3 * (1. - cut.a) : vec3(0.)); } // the logo, ivory and orange on the enamel
+#endif
   else if (kind == 13) { rough = .4; shine = tone * (.1 + (scene == 0 ? max(lamps - 1., 0.) * 5.5 : 0.)) + vec3(2.6, .66, .03) * pushed; } // the release of the camera lights up from inside
+#ifndef HALL
   else if (kind == 18) { float g = texture(cloth, (own.xy + own.zz) * 2.6).a; body *= .6 + .8 * g; m = bump(m, p, g * .0024, 1.); rough = .92; gleam = .3; } // rubber
   else if (kind == 19) { float g = texture(cloth, own.xy * 3.1 + own.z).a; body *= .7 + .6 * g; m = bump(m, p, g * .0012, 1.); rough = .46; gleam = .5; } // metal with a black skin
   else if (kind == 20) { // the numbers of a control, and more light on the one that counts
@@ -385,11 +402,16 @@ void main() {
     vec3 d = studio(reflect(-v, normalize(vec3(-m.xy * 2.1, m.z))), .04) * .075 * vec3(1., .42, .08);
     colour = vec4(a + b + d, 1.); return;
   }
+#endif
   if (kind == 14 && scene == 2) gleam = 1.;
   float face = max(dot(m, v), 0.);
   vec3 base = mix(vec3(.04) * gleam, body, metal);
   vec3 bounce = base + (max(vec3(1. - rough), base) - base) * pow(1. - face, 5.);
   vec3 mirror_ = around(reflect(-v, m), rough); if (scene == 2) mirror_ = min(mirror_, vec3(.9)); // no sparks on thin edges
+#ifdef HALL
+  vec3 lit = hallLight(m), c = body * (1. - metal * .5) * lit + mirror_ * bounce + shine * (kind == 5 ? lit : vec3(1.));
+  colour = vec4(c, 1.);
+#else
   vec3 c;
   if (scene == 0) {
     vec3 key = normalize(vec3(keyDir.x * .9, keyDir.y * .7 + .25, .62));
@@ -409,7 +431,11 @@ void main() {
   } else c = body * (1. - metal) * hallLight(m) + mirror_ * bounce + body * metal * hallLight(m) * .5;
   c += shine;
   colour = vec4(scene == 1 ? veil(p, c) : c, 1.);
+#endif
 }`];
+/* The same for the cinema alone, with only what stands in it. It is more than twice as quick there: the lamps are worked out once,
+   and nothing is cut away, so the graphics card can leave out what lies behind something else. */
+export const HALL_SOLID = SOLID.map((source) => `#define HALL\n${source}`);
 /* The iris: curved blades of thin dark steel, each on its own pin at the rim. The edge of a blade is part of a circle as wide as
    the barrel; as the blade swings on its pin, the middle of that circle moves away from the middle of the lens by `away`, and
    the opening is what lies inside all the circles. Every blade lies over the next one, all the way round.
@@ -460,10 +486,6 @@ void main() {
   }
   colour = vec4(c.rgb * mix(.12, 1., rim), c.a);
 }`];
-/* The same blades as wide as the screen: thinner edges for their size, no barrel round them, and straight to screen colours. */
-export const BLADES_WIDE = [`uniform vec2 centre, size_; uniform float far; out vec3 p, own;
-void main() { vec2 c = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(c * 2. - 1., 0., 1.); own = p = vec3((c * size_ - centre) / far * .62, 0.); }`,
-IRIS[1].replace('THICK = .011', 'THICK = .0042').replace('colour = vec4(c.rgb * mix(.12, 1., rim), c.a);', 'colour = vec4(pow(1. - exp(-c.rgb * 1.15), vec3(1. / 2.2)) * c.a, c.a);')];
 /* For shadows only the place matters. */
 export const SHADE_SOLID = [`layout(location=0) in vec3 at; uniform mat4 view; void main() { gl_Position = view * vec4(at, 1.); }`, 'void main() {}'];
 
@@ -517,10 +539,10 @@ uniform mat4 view, model; uniform vec3 stretch; out vec3 p, n; out vec2 uv; out 
 void main() { vec4 w = model * vec4(at, 1.); p = w.xyz; n = normalize(mat3(model) * (normal * stretch)); front = normal.z; uv = place; gl_Position = view * w; }`,
 `${AIR}${FALL}${TRULY}
 in vec3 p, n; in vec2 uv; in float front; out vec4 colour;
-uniform int mode; uniform vec2 lean; uniform sampler2D photo; uniform float mirror, gain, born, seen, lift, hall, screenLit; uniform vec3 screenAt, screenLight, tone;
+uniform int mode; uniform vec2 lean; uniform sampler2D photo; uniform float mirror, gain, born, seen, lift, hall, screenLit, soft; uniform vec3 screenAt, screenLight, tone;
 void main() {
   if (mirror > .5 && p.y < -.01 && mode < 3) discard;
-  vec4 t = texture(photo, uv);
+  vec4 t = texture(photo, uv, soft);
   if (mode == 0) {
     float g = texture(cloth, uv * vec2(1.7, 2.3) + .2).a * .6 + texture(cloth, uv * 5.).a * .4;
     float a = smoothstep(g - .12, g + .02, born * 1.3 - .1) * seen;
@@ -592,18 +614,62 @@ void main() {
 /* Sunlight behind the open blades: the way to the 2D site. */
 export const SUNLIT = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D cloth; uniform vec2 ratio, middle_; uniform float time, strong;
 void main() { vec2 p = (spot - middle_) * ratio; float r = length(p); float n = texture(cloth, p * .3 + time * .01).r; colour = vec4((vec3(2.6, 1.05, .2) * exp(-r * r * 6.) + vec3(1.3, .36, .03) * (.6 + n * .8) + vec3(6., 4.4, 2.5) * exp(-r * r * 34.)) * strong, 1.); }`];
+/* The boards of the table run towards you. No two are as wide, as dark or cut from the same place of a trunk. */
+const BOARDS = `
+float chance(float n) { return fract(sin(n * 91.345 + 4.1) * 47453.5453); }
+float seam(float i) { return (i + (chance(i) - .5) * .44) * 2.1 + .62; }
+/* number of the board, its left and its right edge */
+vec3 boardAt(float x) {
+  float i = floor((x - .62) / 2.1);
+  if (x < seam(i)) i -= 1.; else if (x > seam(i + 1.)) i += 1.;
+  return vec3(i, seam(i), seam(i + 1.));
+}`;
 /** The table, over the camera's reflection. `board` is its height, its far edge and half its width, `roomTone` the light of the room. */
 export const TABLE = [`layout(location=0) in vec3 at; uniform mat4 view, model; out vec3 p; void main() { vec4 w = model * vec4(at, 1.); p = w.xyz; gl_Position = view * w; }`,
-`${AIR}
+`${AIR}${BOARDS}
 in vec3 p; out vec4 colour; uniform float lift; uniform vec2 turned; uniform vec3 board, roomTone;
+vec4 cloudy(vec2 q, vec2 much, vec2 dx, vec2 dy) { return textureGrad(cloth, q * much, dx * much, dy * much); }
 void main() {
-  vec3 v = normalize(eye - p); float g = texture(cloth, p.xz * vec2(.05, .9)).r * .65 + texture(cloth, p.xz * vec2(.12, 3.4)).a * .35;
-  vec3 body = mix(vec3(.016, .0052, .0012), vec3(.11, .038, .011), g);
+  vec3 v = normalize(eye - p); vec2 dx = dFdx(p.xz), dy = dFdy(p.xz); float point = length(vec2(dx.x, dy.x));
+  vec3 b = boardAt(p.x); float i = b.x; vec4 own = vec4(chance(i + .3), chance(i * 1.7 + 9.), chance(i * 2.3 + 31.), chance(i * 3.1 + 57.));
+  vec2 q = vec2(p.x - (b.y + b.z) * .5, p.z), far = own.yz * 7. + i * .37; // a place of its own in the noise
+  float bend = cloudy(q + far * 9., vec2(.07, .022), dx, dy).r - .5, small = cloudy(q + far * 5., vec2(.31, .06), dx, dy).g - .5;
+
+  // a knot here and there; the rings flow around it
+  float part = floor((q.y + own.x * 11.) / 11.), luck = chance(part * 5.3 + i * 13.7);
+  vec2 knot = vec2(q.x - (chance(part + i * 7.) - .5) * 1.1, (q.y + own.x * 11. - (part + .25 + .5 * chance(part * 2.9 + i)) * 11.) * .5);
+  float eyeOf = length(knot + vec2(small, bend) * .1), round_ = step(.6, luck) * exp(-eyeOf * eyeOf * 9.);
+
+  // the rings of the trunk, cut lengthwise: long arches where the board passes the heart, straight lines beside it
+  float deep = .2 + own.w * .5 + .32 * sin(q.y * .16 + own.y * 6.3) + bend * 1.5;
+  float ring = length(vec2(q.x - (own.x - .5) * 1.7 + bend * .5, deep)) + small * .07;
+  ring = mix(ring, eyeOf * .9 + small * .12, round_) * (13. + own.z * 8.);
+  float edge = fwidth(ring), turn = fract(ring), late = smoothstep(.1, .86, turn) * smoothstep(1., .9, turn);
+  if (edge > 1.) edge = 1.;
+  late = mix(late, .42, smoothstep(.2, .8, edge)) * (.62 + .7 * chance(floor(ring) + i * 3.) * (1. - smoothstep(.2, .8, edge))); // no two years are alike
+  float pores = cloudy(q + far, vec2(2.9, .1), dx, dy).a * .6 + cloudy(q + far * 3., vec2(7.3, .26), dx, dy).a * .4;
+
+  vec3 pale = mix(vec3(.104, .036, .0108), vec3(.118, .047, .016), own.y), dark = mix(vec3(.026, .0074, .0018), vec3(.034, .0115, .0032), own.z);
+  vec3 body = mix(pale, dark, late * .56 + .12) * (.7 + own.w * .5) * (.84 + .5 * bend + .3 * small) * mix(1., smoothstep(.22, .62, pores), .55);
+  body = mix(body, vec3(.011, .0034, .0009), round_ * smoothstep(.3, .04, eyeOf) * .8);
+
+  // the varnish has gone where hands and the camera rub it, and fine scratches catch the light there
+  float used = smoothstep(.44, .74, cloudy(p.xz, vec2(.052, .083), dx, dy).r + .2 * exp(-dot(p.xz - vec2(0., 2.2), p.xz - vec2(0., 2.2)) * .05));
+  float cuts = 0.;
+  for (float k = 0.; k < 3.; k++) {
+    float w = .5 + k * 1.13; mat2 m = mat2(cos(w), sin(w), -sin(w), cos(w)); vec2 much = vec2(.045, 2.6 + k);
+    cuts += smoothstep(.79, .86, textureGrad(cloth, m * p.xz * much + k * .31, m * dx * much, m * dy * much).a) * smoothstep(.55, .7, texture(cloth, p.xz * .09 + k * .43).g);
+  }
+  float gap = min(p.x - b.y, b.z - p.x), fine = max(point, .007), groove = smoothstep(fine * 1.9, fine * .5, gap) * min(1., .016 / fine + .3);
+  float rim = smoothstep(fine * 5., fine * 2., gap) * (1. - groove) * step(b.z - p.x, p.x - b.y);
+
   float under = 1. - exp(-pow(length((mat2(turned.x, turned.y, -turned.y, turned.x) * p.xz - vec2(0., .1)) * vec2(.36, .72)), 2.) * 1.1);
   float away = exp(-dot(p.xz, p.xz) * .035);
   vec3 light = ((sun * .5 + glow * .24) * (.35 + .65 * max(0., 1. - length(p.xz - vec2(keyDir.x * 3.4, 2.4)) * .16)) + .04) * away + roomTone * (1. - away * .6);
+  float shine = pow(max(normalize(v + normalize(vec3(keyDir.x, .55, -.6))).y, 0.), 9.);
   float fres = .05 + .6 * pow(1. - max(v.y, 0.), 4.), lip = smoothstep(.34, .0, p.z - board.y);
-  colour = vec4((body * light * under + roomTone * lip * .05) * lift, mix(.9, .52, fres));
+  body = body * (1. + used * .5) + (cuts * .05 * used + rim * .012) * shine * vec3(1., .72, .46);
+  colour = vec4((body * (1. - groove * .88) * light * under + roomTone * lip * .05) * lift, clamp(mix(.84, .5, fres) + used * .08 + groove * .3, 0., 1.));
 }`];
 
 /* ---------- the room behind the camera ---------- */
@@ -682,11 +748,12 @@ void main() {
 }`];
 /** Behind the camera: the room, and where the table is, the room upside down in its varnish. */
 export const BACKDROP = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D room, cloth; uniform mat4 roomView; uniform vec3 eye, ahead, right, up, board; uniform vec2 open; uniform float lift, blur;
+${BOARDS}
 void main() {
   vec2 q = spot * 2. - 1.; vec3 d = normalize(ahead + right * q.x * open.x + up * q.y * open.y); vec3 c = textureLod(room, spot, 0.).rgb;
   float t = (board.x - eye.y) / d.y; vec3 p = eye + d * t;
   if (d.y < 0. && p.z > board.y && abs(p.x) < board.z) {
-    float g = texture(cloth, p.xz * vec2(.05, .9)).r; vec4 w = roomView * vec4(p + vec3(d.x, -d.y, d.z) * 70., 1.); vec2 s = w.xy / w.w * .5 + .5; s.y += (g - .5) * .012;
+    float g = texture(cloth, p.xz * vec2(.9, .05)).r + (chance(boardAt(p.x).x * 1.9) - .5) * 1.6; vec4 w = roomView * vec4(p + vec3(d.x, -d.y, d.z) * 70., 1.); vec2 s = w.xy / w.w * .5 + .5; s.y += (g - .5) * .012;
     c = vec3(0.); for (float i = -2.; i < 3.; i++) c += textureLod(room, clamp(s + vec2(0., i * .022), .004, .996), blur).rgb * .2; c = c / (1. + dot(c, vec3(.12))) * smoothstep(1.5, .7, s.y); // varnish draws what it mirrors out, downwards
   }
   colour = vec4(c * lift, 1.);
@@ -720,11 +787,11 @@ export const UP = [COVER, `in vec2 spot; out vec4 colour; uniform sampler2D from
 void main() { vec2 e = step_; vec3 c = (texture(from, spot + e).rgb + texture(from, spot - e).rgb + texture(from, spot + e * vec2(1, -1)).rgb + texture(from, spot + e * vec2(-1, 1)).rgb) * 2.; c += texture(from, spot + vec2(e.x * 2., 0)).rgb + texture(from, spot - vec2(e.x * 2., 0)).rgb + texture(from, spot + vec2(0, e.y * 2.)).rgb + texture(from, spot - vec2(0, e.y * 2.)).rgb; colour = vec4(c / 12., 1.); }`];
 /** Light into screen colours: glow, rays from the sun, softness behind an open photograph, Orange scale, fine grain. */
 export const FINISH = [COVER, `in vec2 spot; out vec4 colour;
-uniform sampler2D picture, halo, blurred, cloth; uniform vec2 sunSpot, ratio; uniform float gain, bloom, rays, soft, dim, orange, time, flash, vignette; uniform vec3 rayTone;
+uniform sampler2D picture, halo, blurred, cloth; uniform vec2 sunSpot, ratio; uniform float gain, bloom, rays, soft, dim, orange, time, flash, vignette, crisp; uniform vec3 rayTone;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
   vec3 c = texture(picture, spot).rgb;
-  { // crisp edges: what differs from its neighbours differs a little more, never beyond them
+  if (crisp > .5) { // crisp edges: what differs from its neighbours differs a little more, never beyond them
     vec2 e = 1. / vec2(textureSize(picture, 0)); vec3 a = texture(picture, spot + vec2(e.x, 0.)).rgb, b = texture(picture, spot - vec2(e.x, 0.)).rgb, d = texture(picture, spot + vec2(0., e.y)).rgb, f = texture(picture, spot - vec2(0., e.y)).rgb;
     a /= 1. + a; b /= 1. + b; d /= 1. + d; f /= 1. + f; vec3 m = c / (1. + c), low = min(m, min(min(a, b), min(d, f))), high = max(m, max(max(a, b), max(d, f)));
     m = clamp(m + (m * 4. - a - b - d - f) * .3, low, high); c = m / max(1. - m, .001);

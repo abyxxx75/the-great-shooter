@@ -1,5 +1,6 @@
 /* The lake in the footer: hills and boats from the Water Front photographs, on water that mirrors the sky.
    js/footer-scene.js owns the sun; everything here only answers to where it stands. */
+import { sharpest } from './full-resolution.js';
 
 /* assets/footer/boats.png holds both boats, cut out of the photographs by backups/tools/boats.swift: red is the hull,
    green the man who paddles, blue the tones of the photograph. The near one (Water Front 01)
@@ -345,7 +346,7 @@ export function createLake(canvas, onReady) {
     resize(width, height, horizon) {
       // The canvas starts just above the hills: the sky over them is not its business.
       const top = Math.floor(horizon - HIGHEST * unitFor(width) - 6);
-      const density = Math.min(2, devicePixelRatio || 1, Math.sqrt(MOST_PIXELS / (width * (height - top))));
+      const density = sharpest(Math.min(2, Math.sqrt(MOST_PIXELS / (width * (height - top)))));
       size = { width, height, horizon, density, top };
       canvas.style.height = `${height - top}px`;
       canvas.width = Math.round(width * density);

@@ -65,32 +65,46 @@ export function createEngine(canvas) {
   };
   const blanks = { flat: blank(false), shadow: blank(true) };
 
+  const building = new Set(), parallel = gl.getExtension('KHR_parallel_shader_compile');
+  /** Waits until every program is built, without holding up the page. Where the browser cannot tell, it does not wait. */
+  async function built() {
+    const until = performance.now() + 8000;
+    while (parallel && performance.now() < until && [...building].some((item) => !gl.getProgramParameter(item, parallel.COMPLETION_STATUS_KHR))) await new Promise((resolve) => { setTimeout(resolve, 8); });
+  }
+
   function program(name, vertex, fragment) {
     const item = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, `#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n${source}`);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(`${name}: ${gl.getShaderInfoLog(shader)}`);
       gl.attachShader(item, shader);
     }
     gl.linkProgram(item);
-    if (!gl.getProgramParameter(item, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`${name}: ${gl.getProgramInfoLog(item)}`);
+    building.add(item);
     const places = new Map();
     const units = new Map();
-    const count = gl.getProgramParameter(item, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < count; i++) {
-      const info = gl.getActiveUniform(item, i);
-      const key = info.name.replace('[0]', '');
-      const isPicture = info.type === gl.SAMPLER_2D || info.type === gl.SAMPLER_2D_SHADOW;
-      if (isPicture) units.set(key, units.size);
-      places.set(key, { at: gl.getUniformLocation(item, info.name), type: info.type, size: info.size, isPicture });
+    let known = false;
+    /** The graphics card builds many programs at once, as long as nobody asks how far it is. So the asking waits for the first use. */
+    function know() {
+      known = true;
+      building.delete(item);
+      if (!gl.getProgramParameter(item, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`${name}: ${gl.getAttachedShaders(item).map((shader) => gl.getShaderInfoLog(shader)).join(' ')} ${gl.getProgramInfoLog(item)}`);
+      const count = gl.getProgramParameter(item, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(item, i);
+        const key = info.name.replace('[0]', '');
+        const isPicture = info.type === gl.SAMPLER_2D || info.type === gl.SAMPLER_2D_SHADOW;
+        if (isPicture) units.set(key, units.size);
+        places.set(key, { at: gl.getUniformLocation(item, info.name), type: info.type, size: info.size, isPicture });
+      }
+      // Every picture gets its own place at once: two kinds of picture may never share one, even an unused one.
+      gl.useProgram(item);
+      units.forEach((unit, key) => gl.uniform1i(places.get(key).at, unit));
     }
-    // Every picture gets its own place at once: two kinds of picture may never share one, even an unused one.
-    gl.useProgram(item);
-    units.forEach((unit, key) => gl.uniform1i(places.get(key).at, unit));
     const self = {
       use(...sets) {
+        if (!known) know();
         gl.useProgram(item);
         units.forEach((unit, key) => {
           if (sets.some((set) => set[key])) return;
@@ -185,6 +199,9 @@ export function createEngine(canvas) {
   /** A canvas in memory. `samples` smooths edges; `depth` lets near things cover far ones. */
   function target({ samples = 0, depth = false, format = gl.RGBA16F, repeat = false, mips = false } = {}) {
     const item = { width: 0, height: 0, texture: null, frame: gl.createFramebuffer() };
+    /** Smooth edges more or less. Only for a canvas that began with `samples`: its size is set again after this. */
+    item.smooth = (much) => { if (much !== samples) { samples = much; item.width = item.height = 0; } };
+    const layered = samples > 0;
     let colour = null;
     let deep = null;
     item.resize = (width, height) => {
@@ -192,7 +209,7 @@ export function createEngine(canvas) {
       if (width === item.width && height === item.height) return;
       Object.assign(item, { width, height });
       gl.bindFramebuffer(gl.FRAMEBUFFER, item.frame);
-      if (samples) {
+      if (layered) {
         gl.deleteRenderbuffer(colour);
         colour = gl.createRenderbuffer();
         gl.bindRenderbuffer(gl.RENDERBUFFER, colour);
@@ -212,7 +229,7 @@ export function createEngine(canvas) {
         gl.deleteRenderbuffer(deep);
         deep = gl.createRenderbuffer();
         gl.bindRenderbuffer(gl.RENDERBUFFER, deep);
-        if (samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, width, height);
+        if (layered) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, width, height);
         else gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep);
       }
@@ -237,7 +254,7 @@ export function createEngine(canvas) {
     return { texture, open() { gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.viewport(0, 0, side, side); gl.clear(gl.DEPTH_BUFFER_BIT); } };
   }
   return {
-    gl, program, shape, solid, picture, target, shadowTarget,
+    gl, program, built, shape, solid, picture, target, shadowTarget,
     /** One big triangle over the whole view. */
     cover() { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); },
     copy(from, to) {

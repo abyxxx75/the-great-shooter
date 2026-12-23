@@ -1,6 +1,7 @@
 /* The picture house, inside: the hall of the 2D site's cinema, made solid. The outside is in fronts.js. */
 import { M, clamp, mix, smooth } from './gl.js';
 import { Mesh, roundRect } from './shapes.js';
+import { HALL_SOLID } from './shaders.js';
 
 /** The middle of its front, on the ground. */
 export const HOUSE = { x: 10.6, z: -54, floor: 1.05 };
@@ -84,24 +85,28 @@ export function createHall(engine, cloth, programs) {
      over a walnut shell with a brass number, and brass on the armrests. One row is made once and stands many times. */
   const EACH = 5, GAP = 1.02, AISLE = 1.02;
   const line = new Mesh();
-  const puff = (a) => Math.abs(Math.sin(Math.PI * 2 * (a + 1))) ** 0.55;
+  const puff = (a) => Math.abs(Math.sin(Math.PI * 2 * (a + 1))) ** 0.42;
   const back = (a, v) => {
     const w = 0.4 * (1 - 0.1 * Math.max(0, (v - 0.4) / 0.6) ** 3), top = 0.7 * (1 - 0.2 * Math.abs(a) ** 3.2);
     const full = Math.sqrt(Math.max(0, 1 - Math.abs(a) ** 5)) * Math.sqrt(Math.max(0, 1 - v ** 7));
-    return [a * w, 0.46 + top * v, 0.11 * full + puff(a) * 0.026 * full - 0.05 * v];
+    return [a * w, 0.46 + top * v, 0.11 * full + puff(a) * 0.04 * full * (1 - smooth(0.76, 0.83, v)) - 0.05 * v];
   };
   function seat(px) {
     line.at(M.move(px, 0, 0), (m) => {
-      m.as('velvet').sheet(40, 12, (c, r) => {
-        const a = (c / 40) * 2 - 1, v = r / 12, e = 0.012;
+      m.as('velvet').sheet(72, 28, (c, r) => {
+        const a = (c / 72) * 2 - 1, v = r / 28, e = 0.01;
         const u0 = back(Math.max(-1, a - e), v), u1 = back(Math.min(1, a + e), v), v0 = back(a, Math.max(0, v - e)), v1 = back(a, Math.min(1, v + e));
         const n = [0, 1, 2].map((i) => (u1[(i + 1) % 3] - u0[(i + 1) % 3]) * (v1[(i + 2) % 3] - v0[(i + 2) % 3]) - (u1[(i + 2) % 3] - u0[(i + 2) % 3]) * (v1[(i + 1) % 3] - v0[(i + 1) % 3]));
-        const deep = (0.22 + 0.78 * puff(a)) * mix(0.45, 1, smooth(0, 0.35, v));
-        m.tint = [0.62 * deep, 0.085 * deep, 0.03 * deep];
+        // dark seams between the channels, and a plain roll along the top that takes the light of the screen
+        const roll = smooth(0.76, 0.83, v), crown = smooth(0.84, 1, v) ** 1.4 * (1 - a * a) ** 0.8, high = smooth(0.4, 0.78, v);
+        const deep = mix((0.03 + 0.97 * puff(a) ** 1.6) * mix(0.5, 2.1, high), 0.85, roll);
+        const cut = 1 - 0.75 * smooth(0.05, 0, Math.abs(v - 0.8)); // the seam under the roll
+        m.tint = [(0.9 * deep + 4.4 * crown) * cut, (0.14 * deep + 2.7 * crown) * cut, (0.09 * deep + 2.9 * crown) * cut];
         return [back(a, v), n, a, v];
       });
       const edge = [[-1, 0.1], [-1, 0.4], [-1, 0.7], [-1, 0.9], ...Array.from({ length: 21 }, (_, i) => [-1 + i * 0.1, 1]), [1, 0.9], [1, 0.7], [1, 0.4], [1, 0.1]].map(([a, v]) => { const [bx, by, bz] = back(a, v); return [bx * 1.016, by + 0.006, bz + 0.004]; });
-      m.as('metal', [1, 0.78, 0.5]).tube(edge, edge.map(() => 0.0115), 8);
+      // the piping: bright only where the light meets it, and gone at the sides
+      m.as('velvet').tube(edge, edge.map(() => 0.007), 6, edge.map(([px]) => { const on = Math.max(0, 1 - (px / 0.4) ** 2) ** 1.4; return [0.3 + 11 * on, 0.06 + 9 * on, 0.03 + 8 * on]; }));
       m.as('wood', [0.17, 0.07, 0.032]).at(M.move(0, 0, 0), (k) => k.box(0.72, 0.5, 0.14, 0.03));
       m.as('wood', [0.1, 0.04, 0.018]).at(M.move(0, 0.03, 0.068), (k) => k.box(0.54, 0.42, 0.012, 0.004));
       m.as('wood', [0.2, 0.085, 0.04]).at(M.move(0, 0.045, 0.07), (k) => k.box(0.51, 0.39, 0.016, 0.004));
@@ -137,25 +142,45 @@ export function createHall(engine, cloth, programs) {
   const machine = new Mesh();
   const spot = [x, floor + 0.78, HALL.eyeZ - 5.95], SCALE = 0.8;
   machine.at(M.all(M.move(...spot), M.size(SCALE)), () => {
-    machine.as('metal', [0.62, 0.34, 0.17]);
-    machine.slab(roundRect(0.6, 0.56, 0.09, 8), [[0, 0.03], [0.03, 0], [0.33, 0], [0.37, 0.04]]);
+    // a copper case with round shoulders, lighter at the top as the light falls on it
+    const case_ = machine.numbers.length;
+    machine.as('metal').at(M.all(M.move(0, 0.185, -0.28), M.turnX(Math.PI / 2)), (m) => m.slab(roundRect(0.6, 0.37, 0.085, 10), [[0, 0.03], [0.03, 0], [0.532, 0], [0.55, 0.006], [0.56, 0.02]]));
+    for (let i = case_; i < machine.numbers.length; i += 12) { const up = clamp((machine.numbers[i + 1] - spot[1]) / (0.37 * SCALE)); [2.1, 1.08, 0.56].forEach((v, k) => { machine.numbers[i + 8 + k] = v * mix(0.2, 1, up ** 1.5); }); }
     machine.as('black', [0.02, 0.01, 0.006]);
     for (let i = 0; i < 5; i++) machine.at(M.move(0, 0.085 + i * 0.044, 0.276), (m) => m.box(0.32, 0.02, 0.012, 0.004));
     machine.as('metal', BRASS);
     machine.at(M.move(0, 0.2, -0.4), (m) => m.lathe([[0.075, 0.16], [0.085, 0.12], [0.085, 0], [0.07, -0.02]], { around: 32 }));
     machine.as('black', [0.05, 0.025, 0.012]);
     for (const [px, pz] of [[-0.2, 0.2], [0.2, 0.2], [0, -0.2]]) machine.tube([[px, 0.02, pz], [px * 1.7, -1, pz * 1.6]], [0.026, 0.02], 10);
-    for (const side of [-1, 1]) machine.at(M.move(side * 0.17, 0.35, 0), (m) => m.box(0.06, 0.2, 0.07, 0.015));
-    machine.as('lamp', [3, 1.2, 0.2]).at(M.move(0.23, 0.05, 0.278), (m) => m.ball(0.013, 10, 6));
+    for (const side of [-1, 1]) machine.at(M.move(side * 0.17, 0.35, -0.09), (m) => m.box(0.06, 0.2, 0.07, 0.015));
+    machine.as('lamp', [3, 1.2, 0.2]).at(M.move(0.24, 0.06, 0.28), (m) => m.ball(0.015, 12, 8));
   });
   const projector = engine.solid(machine);
   const wheel = new Mesh();
   { const s = [[-0.5, -0.5, 0, 0], [0.5, -0.5, 1, 0], [0.5, 0.5, 1, 1], [-0.5, 0.5, 0, 1]].map(([a, b, u, v]) => wheel.point([a, b, 0], [0, 0, 1], u, v)); wheel.index.push(s[0], s[1], s[2], s[0], s[2], s[3]); }
   const card = engine.solid(wheel);
-  const spool = new Mesh().as('plaster', [0.2, 0.075, 0.02]).lathe([[0.2, 0.022], [0, 0.022]], { around: 48 }).lathe([[0, -0.022], [0.2, -0.022]], { around: 48 });
-  spool.as('metal', [1, 0.74, 0.46]).lathe([[0.168, 0.036], [0.168, 0.044], [0.215, 0.044], [0.222, 0.036], [0.222, -0.036], [0.215, -0.044]], { around: 72 }).lathe([[0, 0.05], [0.066, 0.05], [0.07, 0.04]], { around: 40 });
-  for (let i = 0; i < 5; i++) spool.at(M.all(M.turnZ((i / 5) * Math.PI * 2), M.move(0, 0.118, 0.04)), (m) => m.at(M.move(0, -0.06, 0), (k) => k.box(0.05, 0.12, 0.009, 0.003)));
-  spool.as('paint', [1, 0.34, 0.01]).lathe([[0, 0.062], [0.026, 0.062], [0.03, 0.05]], { around: 24 });
+  /* A reel: a pale brass disc with five round windows, and the film wound up behind it. */
+  const spool = new Mesh(), RIM = 0.222, HOLE = 0.056, OUT = 0.13;
+  // each fifth of the disc is a sheet that runs from the edge of its window out to its own borders
+  const fifth = Math.PI / 5, corner = [RIM * Math.cos(fifth), RIM * Math.sin(fifth)], turns = Math.atan2(corner[1], corner[0] - OUT);
+  const angles = [...Array.from({ length: 13 }, (_, i) => mix(-turns, turns, i / 12)), ...Array.from({ length: 13 }, (_, i) => mix(turns, Math.PI, (i + 1) / 13)), ...Array.from({ length: 13 }, (_, i) => mix(Math.PI, Math.PI * 2 - turns, (i + 1) / 13))];
+  const border = (angle) => {
+    const dx = Math.cos(angle), dy = Math.sin(angle), round = -OUT * dx + Math.sqrt(RIM * RIM - OUT * OUT * dy * dy);
+    const side = Math.abs(dy) * Math.cos(fifth) - dx * Math.sin(fifth); // how fast this way runs into the straight border
+    return side > 1e-6 ? Math.min(round, OUT * Math.sin(fifth) / side) : round;
+  };
+  for (let i = 0; i < 5; i++) spool.at(M.turnZ((i / 5) * Math.PI * 2), (m) => m.as('metal').sheet(angles.length - 1, 5, (c, r) => {
+    const way = [Math.cos(angles[c]), Math.sin(angles[c])], end = border(angles[c]);
+    const far = [HOLE, HOLE, HOLE + 0.004, HOLE + 0.004, mix(HOLE, end, 0.5), end][r], z = [0.022, 0.044, 0.048, 0.048, 0.048, 0.048][r];
+    const px = OUT + way[0] * far, py = way[1] * far, rad = Math.hypot(px, py) / RIM;
+    const tone = r < 2 ? 0.5 : r === 2 ? 1.7 : mix(1.1, 1.45, rad * rad); // the edge of the window is polished
+    m.tint = [2.7 * tone, 2.3 * tone, 1.8 * tone];
+    return [[px, py, z], r < 2 ? [-way[0], -way[1], 0.2] : r === 2 ? [-way[0] * 0.7, -way[1] * 0.7, 0.7] : [px * 2.4, py * 2.4, 1], rad, 0];
+  }));
+  spool.as('metal', [3.4, 2.9, 2.2]).lathe([[RIM, 0.048], [RIM + 0.005, 0.043], [RIM + 0.005, -0.043], [RIM, -0.048], [0, -0.048]], { around: 72 });
+  spool.as('plaster').sheet(48, 8, (c, r) => { const angle = (c / 48) * Math.PI * 2, far = 0.2 * r / 8, coil = r % 2 ? 1 : 0.82, warm = smooth(0.1, 1, r / 8) * coil; spool.tint = [mix(1, 6.4, warm), mix(0.3, 2.3, warm), mix(0.02, 0.2, warm)]; return [[Math.cos(angle) * far, Math.sin(angle) * far, 0.022], [0, 0, 1], 0, 0]; });
+  spool.as('paint', [6, 1.5, 0]).lathe([[0, 0.062], [0.032, 0.062], [0.037, 0.057], [0.037, 0.046]], { around: 32 });
+  spool.as('black', [0.03, 0.01, 0]).lathe([[0, 0.064], [0.012, 0.064], [0.012, 0.06]], { around: 20 });
   const reel = engine.solid(spool);
 
   // The beam, four faces from the lens to the corners of the screen.
@@ -164,7 +189,7 @@ export function createHall(engine, cloth, programs) {
   const ends = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * screen.w / 2, screen.y + b * screen.h / 2, screen.z + 0.02]);
   for (let layer = 1; layer > 0.2; layer -= 0.3) ends.forEach((a, i) => { const b = ends[(i + 1) % 4]; const inner = (p) => [mix(x, p[0], layer), mix(screen.y, p[1], layer), p[2]]; cone.push(...from, i, 0, ...inner(a), i, 1, ...inner(b), i + 1, 1); });
   const beam = engine.shape({ points: cone, shares: [3, 2] });
-  const beamProgram = programs.beam;
+  const beamProgram = programs.beam, solid = engine.program('hall', ...HALL_SOLID);
 
   let turned = 0;
   return {
@@ -172,27 +197,29 @@ export function createHall(engine, cloth, programs) {
     draw(view, time, state, film, seconds) {
       const shared = { view: view.matrix, eye: view.eye, time, cloth, scene: 2, mirror: 0, hall: state.house, screenAt: [x, screen.y, screen.z + 0.1], screenLight: state.light, screenLit: state.lit, stretch: [1, 1, 1], gain: 1, lamps: 1, engrave: 0, sunDir: [0, 1, 0], keyDir: [0, 1, 0], lampAt: new Float32Array(12) };
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
-      programs.solid.use(shared, { model: M.one() });
-      walls.draw(); projector.draw(); fringe.draw();
-      const hang = [screen.z + 1.35, tall + floor - 0.7];
-      const shut = mix(1, clamp((wide - 0.4 - screen.w / 2 - 0.12) / curtainWide, 0.3, 0.9), state.open);
-      programs.solid.set({ stretch: [1 / shut, 1, 1], model: M.by(M.move(x - wide + 0.4, hang[1], hang[0]), M.size(shut, 1, 1)) }); curtain.draw();
-      programs.solid.set({ model: M.by(M.move(x + wide - 0.4, hang[1], hang[0]), M.size(-shut, 1, 1)) }); curtain.draw();
-      programs.solid.set({ stretch: [1, 1, 1], model: M.move(x - across / 2, tall + floor - 0.6, screen.z + 1.62) }); valance.draw();
-      for (const at of rows) if (at[14] < view.eye[2] - 0.5) { programs.solid.set({ model: at }); row.draw(); }
+      // The nearest things first: what they cover is then never worked out.
+      const seen = rows.filter((at) => at[14] < view.eye[2] - 0.5).reverse();
+      solid.use(shared);
+      for (const at of seen) { solid.set({ model: at }); row.draw(); }
       turned += seconds * state.speed * 2.2;
-      for (const side of [-1, 1]) { programs.solid.set({ model: M.all(M.move(spot[0] + side * 0.235 * SCALE, spot[1] + 0.64 * SCALE, spot[2]), M.turnZ(-turned + side), M.size(SCALE)) }); reel.draw(); }
+      for (const side of [-1, 1]) { solid.set({ model: M.all(M.move(spot[0] + side * 0.235 * SCALE, spot[1] + 0.64 * SCALE, spot[2]), M.turnZ(-turned + side), M.size(SCALE)) }); reel.draw(); }
+      solid.set({ model: M.one() }); projector.draw();
       programs.card.use(shared, { mode: 5, photo: tag });
-      for (const at of rows) if (at[14] < view.eye[2] - 0.5) { programs.card.set({ model: at }); tagCards.draw(); }
+      for (const at of seen) { programs.card.set({ model: at }); tagCards.draw(); }
       programs.card.set({ mode: 4, photo: film, model: M.all(M.move(x, screen.y, screen.z), M.size(screen.w, screen.h, 1)) });
       card.draw();
+      solid.use(shared, { model: M.one() }); fringe.draw();
+      solid.set({ model: M.move(x - across / 2, tall + floor - 0.6, screen.z + 1.62) }); valance.draw();
+      const hang = [screen.z + 1.35, tall + floor - 0.7];
+      const shut = mix(1, clamp((wide - 0.4 - screen.w / 2 - 0.12) / curtainWide, 0.3, 0.9), state.open);
+      solid.set({ stretch: [1 / shut, 1, 1], model: M.by(M.move(x - wide + 0.4, hang[1], hang[0]), M.size(shut, 1, 1)) }); curtain.draw();
+      solid.set({ model: M.by(M.move(x + wide - 0.4, hang[1], hang[0]), M.size(-shut, 1, 1)) }); curtain.draw();
+      solid.set({ stretch: [1, 1, 1], model: M.one() }); walls.draw();
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
       beamProgram.use({ view: view.matrix, cloth, time, on: state.lit * smooth(0.2, 1, state.open), tone: state.light.map((v) => v * 0.8 + 0.35) });
       beam.draw();
       gl.depthMask(true); gl.disable(gl.BLEND);
     },
     card,
-    /** Beside the projector, at the height of its body. */
-    beside: [spot[0] + 0.56 * SCALE, spot[1] + 0.2 * SCALE, spot[2] + 0.28 * SCALE],
   };
 }

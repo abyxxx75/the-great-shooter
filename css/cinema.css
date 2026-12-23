@@ -13,7 +13,7 @@ html, body.cinema { height: 100%; }
 /* --above and --below are the room over and under the screen, --tall its height, --light the colour it throws. */
 .house { --pelmet: 64px; --above: 96px; --below: 104px; --glow: color-mix(in srgb, rgb(var(--light, 160 90 40)) 56%, #a85a24); position: relative; overflow: hidden; background: radial-gradient(ellipse 48% 64% at 50% 48%, color-mix(in srgb, var(--glow) 40%, transparent), transparent 76%), #120600; }
 .house__picture { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; }
-.curtain { position: absolute; top: 0; bottom: 0; width: 51%; background: linear-gradient(rgba(14, 5, 0, .72), transparent 34% 60%, rgba(14, 5, 0, .88)), var(--velvet) 0 0 / 100% 100%; transition: transform .9s var(--gd-ease-s), filter .9s var(--gd-ease-s); filter: brightness(1.04); }
+.curtain { position: absolute; top: 0; bottom: 0; width: 51%; background: linear-gradient(rgba(14, 5, 0, .72), transparent 34% 60%, rgba(14, 5, 0, .88)), var(--velvet) 0 0 / 100% 100%; transition: transform var(--duration-scene) var(--gd-ease-s), filter var(--duration-scene) var(--gd-ease-s); filter: brightness(1.04); }
 .curtain--left { left: 0; transform-origin: 0 50%; }
 .curtain--right { right: 0; transform-origin: 100% 50%; scale: 1; }
 .is-open .curtain { transform: scaleX(var(--open, .5)); filter: brightness(.78); }
@@ -25,7 +25,7 @@ html, body.cinema { height: 100%; }
 .pelmet::before { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: repeating-linear-gradient(90deg, #f2b869 0 1px, #8a4a12 1px 2px, #c9803a 2px 3px, #4a2408 3px 4px); clip-path: inset(0); -webkit-mask-image: linear-gradient(#000 40%, rgba(0, 0, 0, .56)); mask-image: linear-gradient(#000 40%, rgba(0, 0, 0, .56)); }
 .pelmet::after { content: ""; position: absolute; inset: calc(100% - 4px) 0 auto; height: 6px; background: repeating-linear-gradient(115deg, rgba(74, 36, 8, .56) 0 2px, transparent 2px 6px), linear-gradient(#ffe0ae, #d98a3a 48%, #7c430f); }
 .house__screen { position: absolute; left: 50%; top: calc(var(--above) + (100% - var(--above) - var(--below) - var(--tall)) / 2); width: calc(var(--tall) * .8); height: var(--tall); translate: -50% 0; border-radius: 12px; overflow: hidden; background: #070301; box-shadow: 0 0 0 8px #0a0300, 0 0 120px color-mix(in srgb, var(--glow) 48%, transparent); }
-.house__beam { position: absolute; left: 50%; bottom: 40px; width: calc(var(--tall) * .9); height: calc(100% - 100px); translate: -50% 0; background: conic-gradient(from -26deg at 50% 100%, transparent, rgba(255, 220, 166, .36) 18deg 34deg, transparent 52deg); -webkit-mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity .9s var(--gd-ease-s); }
+.house__beam { position: absolute; left: 50%; bottom: 40px; width: calc(var(--tall) * .9); height: calc(100% - 100px); translate: -50% 0; background: conic-gradient(from -26deg at 50% 100%, transparent, rgba(255, 220, 166, .36) 18deg 34deg, transparent 52deg); -webkit-mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mask-image: linear-gradient(0deg, #000, rgba(0, 0, 0, .24) 48%, transparent 84%); mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity var(--duration-scene) var(--gd-ease-s); }
 .is-open .house__beam { opacity: 1; }
 /* One row in front, seen from behind, with the aisle where the projector stands. Only the top of each back shows. */
 .seats { --seat: clamp(104px, 11vw, 180px); position: absolute; left: 0; right: 0; bottom: calc(var(--seat) * -.42); display: flex; justify-content: center; pointer-events: none; filter: drop-shadow(0 -2px 10px rgba(8, 3, 0, .6)); }
@@ -50,7 +50,7 @@ html, body.cinema { height: 100%; }
 .desk__side { display: flex; justify-content: center; gap: 44px; }
 .tins { display: flex; gap: 20px; }
 .tin { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: 600 12px/16px var(--font-sans); cursor: pointer; border-radius: 16px; transition: color var(--gd-duration-base) var(--gd-ease-s); }
-.tin__can { position: relative; width: 80px; height: 80px; border-radius: 50%; corner-shape: round; background: repeating-radial-gradient(circle, transparent 0 5px, rgba(44, 16, 0, .28) 5px 6px), conic-gradient(from 30deg, #f0d3ae, #8d6238, #f0d3ae 25%, #7c5230 42%, #f0d3ae 54%, #8d6238 70%, #f0d3ae 82%, #7c5230 92%, #f0d3ae); box-shadow: inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 2px rgba(44, 16, 0, .64), 0 4px 0 #6a4526, 0 5px 0 #2c1000, 0 14px 20px rgba(8, 3, 0, .72); transition: translate .48s var(--gd-ease-s), box-shadow .48s var(--gd-ease-s), rotate .9s var(--gd-ease-s); }
+.tin__can { position: relative; width: 80px; height: 80px; border-radius: 50%; corner-shape: round; background: repeating-radial-gradient(circle, transparent 0 5px, rgba(44, 16, 0, .28) 5px 6px), conic-gradient(from 30deg, #f0d3ae, #8d6238, #f0d3ae 25%, #7c5230 42%, #f0d3ae 54%, #8d6238 70%, #f0d3ae 82%, #7c5230 92%, #f0d3ae); box-shadow: inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 2px rgba(44, 16, 0, .64), 0 4px 0 #6a4526, 0 5px 0 #2c1000, 0 14px 20px rgba(8, 3, 0, .72); transition: translate var(--gd-duration-slow) var(--gd-ease-s), box-shadow var(--gd-duration-slow) var(--gd-ease-s), rotate var(--duration-scene) var(--gd-ease-s); }
 .tin__can img { position: absolute; inset: 14px; width: 52px; height: 52px; object-fit: cover; object-position: 50% 64%; border-radius: 50%; corner-shape: round; box-shadow: 0 0 0 2px #2c1000, inset 0 0 4px #000; }
 .tin:is(:hover, :focus-visible) .tin__can { translate: 0 -4px; }
 .tin:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
@@ -73,13 +73,3 @@ html, body.cinema { height: 100%; }
   .desk { align-content: center; gap: 24px 0; padding: 64px 12px 12px; box-shadow: inset 1px 0 0 rgba(255, 214, 168, .4), -16px 0 32px rgba(8, 3, 0, .64); }
 }
 @media (prefers-reduced-motion: reduce) { .curtain, .house__beam, .tin__can { transition: none; } .projector__reel { animation: none; } }
-
-/* The small button beside the projector. The finger gets 44 pixels, the eye a little less. */
-.machine-switch { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: none; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.machine-switch__cap { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; corner-shape: round; color: var(--accent); background: radial-gradient(circle at 40% 30%, #3a1c0a, #0e0500 72%); box-shadow: 0 0 0 2px #d9b48c, 0 0 0 3px #4a2c16, 0 0 0 4px #0a0400, 0 4px 8px rgba(8, 3, 0, .7), inset 0 1px 2px #000; transition: scale .16s var(--gd-ease-s), color var(--gd-duration-base) var(--gd-ease-s), box-shadow var(--gd-duration-base) var(--gd-ease-s); }
-.machine-switch__cap svg { width: 14px; height: 14px; }
-.machine-switch:hover .machine-switch__cap { color: var(--gd-color-orange-light); }
-.machine-switch:active .machine-switch__cap { scale: .9; }
-.machine-switch:focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 0; }
-.house .machine-switch { left: 50%; bottom: 14px; margin-left: 70px; }
-@media (max-width: 900px), (max-height: 560px) { .house .machine-switch { bottom: 8px; margin-left: 48px; } }

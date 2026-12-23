@@ -2,6 +2,7 @@
    it follows the pointer, stops over the collection you point at, and turns into the full moon at Night.
    This file draws the sky; js/footer-lake.js draws the hills, the water and the boats in front of it. */
 import { createLake } from './footer-lake.js';
+import { keepFitted, sharpest } from './full-resolution.js';
 import { drawFullMoon, drawSunlight } from './sky-lights.js';
 import { isUpright, wideSky } from './sun-path.js';
 
@@ -32,7 +33,7 @@ export function createFooterScene(footer) {
   });
 
   function measure() {
-    const density = Math.min(1.25, devicePixelRatio || 1); // the sky is soft light, so this is sharp enough
+    const density = sharpest(1.25); // the sky is soft light, so this is sharp enough
     const width = footer.clientWidth;
     const height = footer.clientHeight;
     const horizon = Math.round(height * 0.62);
@@ -186,7 +187,7 @@ export function createFooterScene(footer) {
   }, { rootMargin: '800px' });
   near.observe(canvas);
 
-  new ResizeObserver(() => { measure(); update(); }).observe(footer);
+  keepFitted(footer, () => { measure(); update(); });
   new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; update(); }).observe(canvas);
   document.addEventListener('visibilitychange', update);
   reduced.addEventListener('change', update);

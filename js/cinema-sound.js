@@ -1,11 +1,11 @@
-/* The projector room: the motor hums, the film clatters as fast as it runs, and the record of the series plays.
-   A gallery has only the record. */
-import { makeMusic } from './cinema-music.js';
-import { between, makeLoop, makeNoise, playLoop, sway } from './noise.js';
+/* The projector room: the motor hums, the film clatters as fast as it runs, and the music of the series plays.
+   A gallery has only the music. */
+import { between, makeLoop, makeNoise, playLoop } from './noise.js';
+import { loadPiece, loudOf, placeOf } from './pieces.js';
 
 const TAU = Math.PI * 2;
 const FRAMES = 16; // a second, as in silent film: one pull of the claw for each
-const MUSIC = 0.6;
+const MUSIC = 0.72;
 const CLATTER = 0.26; // the film stays under the music, a texture rather than a beat
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -34,16 +34,6 @@ function motor(audio) {
   return loop.buffer;
 }
 
-const begun = new Map(); // when each piece began, and in which engine
-/** From the start, or where it was if only the engine is new (js/sound.js). */
-function placeOf(series, audio, seconds) {
-  const now = performance.now() / 1000;
-  const before = begun.get(series);
-  const place = before && before.audio !== audio ? (now - before.at) % seconds : 0;
-  begun.set(series, { audio, at: now - place });
-  return place;
-}
-
 export function createRecord(audio, out) {
   let on = false;
   let heard = 0;
@@ -51,17 +41,17 @@ export function createRecord(audio, out) {
   let music = null;
   async function startMusic() {
     const wanted = series;
-    const piece = await makeMusic(wanted);
+    let piece;
+    try { piece = await loadPiece(audio, wanted, 'piece'); } catch (problem) { console.error('This music could not be played.', problem); return; }
     if (!on || music || wanted !== series) return;
     const source = audio.createBufferSource();
     const gain = audio.createGain();
     source.buffer = piece;
     source.loop = true;
-    sway(audio, source.playbackRate, 2.6, 0.0012); // a record is never quite round
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(MUSIC * heard, audio.currentTime, 0.6); // it comes in softly
+    gain.gain.setTargetAtTime(MUSIC * loudOf(wanted, 'piece') * heard, audio.currentTime, 0.6); // it comes in softly
     source.connect(gain).connect(out);
-    source.start(0, placeOf(wanted, audio, piece.duration));
+    source.start(0, placeOf(wanted, audio));
     music = { source, gain };
   }
   function stopMusic(slowly) {
@@ -77,21 +67,21 @@ export function createRecord(audio, out) {
     /** `playing` keeps the record turning while it is out of hearing. */
     set(loud, playing = loud > 0) {
       heard = loud;
-      if (playing && !on) { on = true; startMusic(); }
+      if (playing && !on) { on = true; if (series) startMusic(); }
       if (!playing && on) { on = false; stopMusic(false); }
-      music?.gain.gain.setTargetAtTime(MUSIC * loud, audio.currentTime, 0.08);
+      music?.gain.gain.setTargetAtTime(MUSIC * loudOf(series, 'piece') * loud, audio.currentTime, 0.08);
     },
     /** Each series has its own piece: the one playing fades out while the next fades in. */
     choose(next) {
       if (next === series) return;
       series = next;
       stopMusic(true);
-      if (on) startMusic();
+      if (on && series) startMusic();
     },
   };
 }
 
-/** `machine` is where the projector alone plays, so that it can be silenced without the music. */
+/** `machine` is where the projector alone plays, softer than the music. */
 export function createCinemaSound(audio, out, series, machine = out) {
   const record = createRecord(audio, out);
   record.choose(series);
@@ -114,5 +104,7 @@ export function createCinemaSound(audio, out, series, machine = out) {
       hum.source.playbackRate.setTargetAtTime(0.9 + 0.1 * pace, now, 0.2);
     },
     choose: record.choose,
+    /** Out of the hall the music stops, and starts again at the next visit. */
+    play(on) { record.set(on ? 1 : 0); },
   };
 }

@@ -1,5 +1,6 @@
 /* Draws the photographs now on screen with WebGL, so they can behave like wet film.
    Positions come from the page, so every drawn photograph sits exactly over the real one. */
+import { sharpest } from './full-resolution.js';
 
 export const MASK = { width: 48, height: 64 };
 
@@ -93,7 +94,7 @@ export function createPhotoSurface(canvas, images) {
     image.decode().then(() => {
       if (photos.get(index) !== entry) return;
       // The files are larger than the screen needs; a smaller copy keeps memory low.
-      const height = Math.min(image.naturalHeight, Math.round(view.height * density));
+      const height = Math.min(Number(image.getAttribute('height')), Math.round(view.height * density));
       shrink.height = height;
       shrink.width = Math.round((height * image.naturalWidth) / image.naturalHeight);
       shrink.getContext('2d').drawImage(image, 0, 0, shrink.width, shrink.height);
@@ -111,8 +112,9 @@ export function createPhotoSurface(canvas, images) {
 
   return {
     resize(width, height) {
-      density = Math.min(1.5, devicePixelRatio || 1);
-      if (view.width === width && view.height === height) return;
+      const before = density;
+      density = sharpest(1.5);
+      if (view.width === width && view.height === height && density === before) return;
       view = { width, height };
       canvas.width = Math.round(width * density);
       canvas.height = Math.round(height * density);

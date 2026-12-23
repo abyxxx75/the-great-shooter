@@ -3,7 +3,6 @@ import { buildSeats } from './cinema-seats.js';
 import { createScreen, holdOf, STOPS } from './cinema-screen.js';
 import { createSoundtrack } from './cinema-soundtrack.js';
 import { createKnob, createLever, createVolume } from './console.js';
-import { createMachineSwitch } from './machine-switch.js';
 import { drawProjector } from './projector-drawing.js';
 import { REELS } from './reels.js';
 import { sound } from './sound.js';
@@ -11,7 +10,7 @@ import { createSunSwitch } from './sun-switch.js';
 import { visit } from './visit.js';
 import { whileVisible } from './while-visible.js';
 
-const CLOSES = 900; // the curtain, in milliseconds, as in css/cinema.css
+const CLOSES = 960; // the curtain, in milliseconds, as in css/cinema.css
 const SHAPE = 0.8; // width of the screen for its height
 const PACE = 0.5;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,8 +36,6 @@ function drawVelvet() {
 house.style.setProperty('--velvet', drawVelvet());
 buildSeats(house.querySelector('.seats'));
 house.querySelector('.seats').insertAdjacentHTML('afterend', drawProjector('back'));
-const machineSwitch = createMachineSwitch();
-house.append(machineSwitch.element);
 
 new ResizeObserver(() => {
   const { clientWidth: width, clientHeight: height } = house;
@@ -53,7 +50,7 @@ new ResizeObserver(() => {
 /* ---------- the film ---------- */
 
 const screen = createScreen(canvas, { onPhoto: ({ light }) => house.style.setProperty('--light', light) });
-const soundtrack = createSoundtrack(machineSwitch);
+const soundtrack = createSoundtrack();
 const reels = () => [...house.querySelectorAll('.projector__reel')].flatMap((reel) => reel.getAnimations());
 whileVisible(canvas, (seconds) => {
   screen.step(seconds);

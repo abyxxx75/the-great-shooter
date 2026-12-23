@@ -1,6 +1,7 @@
 /* The sand clock of the intro. The mark of the logo, stood upright, is an hourglass: its ribbon is the glass, and the
    sand runs from one ring into the other. When it blows up, its grains fly out and land as the page: the letters of
    the title and the logo. The rest of the page gathers its own grains at the same moment. js/intro.js decides when. */
+import { sharpest } from './full-resolution.js';
 import { clamp, createGrains } from './grains.js';
 
 const SCENE = `
@@ -92,7 +93,7 @@ export async function createSandClock(canvas) {
   const ribbon = new Path2D(new DOMParser().parseFromString(drawing, 'image/svg+xml').querySelector('path.tgs-mark').getAttribute('d'));
   const width = innerWidth;
   const height = innerHeight;
-  const density = Math.min(2, devicePixelRatio || 1);
+  const density = sharpest(2);
   const tall = Math.min(height * 0.46, width * 0.84, 400);
   const grain = Math.max(2.2, tall / 128);
   grains.resize({ width, height, density });

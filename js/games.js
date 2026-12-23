@@ -2,6 +2,7 @@
    cinema (cinema.html, the same one as from the home page) is the reward, and its button is locked until the whole roll
    has been developed once. */
 import { effects } from './effects.js';
+import { keepFitted, sharpest } from './full-resolution.js';
 import { createDevelop } from './game-develop.js';
 import { createPhotoSurface } from './photo-surface.js';
 import { visit } from './visit.js';
@@ -74,7 +75,7 @@ export function createGames({ stage, viewport, frames, images, miniatures, reduc
       button.classList.add('is-unlocked');
       setTimeout(() => {
         if (develop.finished() && visible && !document.hidden && effects.on('controls')) openCinema(); // the reward comes up by itself
-      }, 900);
+      }, 960); // after the unlocking, as long as in css/gallery-effects.css
     },
   });
 
@@ -180,8 +181,8 @@ export function createGames({ stage, viewport, frames, images, miniatures, reduc
     });
   }
 
-  new ResizeObserver(() => {
-    const density = Math.min(2, devicePixelRatio || 1);
+  keepFitted(playCanvas, () => {
+    const density = sharpest(2);
     view.width = playCanvas.clientWidth;
     view.height = playCanvas.clientHeight;
     playCanvas.width = Math.round(view.width * density);
@@ -189,7 +190,7 @@ export function createGames({ stage, viewport, frames, images, miniatures, reduc
     context.setTransform(density, 0, 0, density, 0, 0);
     surface.resize(view.width, view.height);
     update();
-  }).observe(playCanvas);
+  });
   new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; update(); }, { rootMargin: '200px' }).observe(stage);
   document.addEventListener('visibilitychange', update);
   showProgress(develop.progress());

@@ -3,6 +3,7 @@
    sideways. Scrolling fast shakes them loose, and a hand stirs them like water (js/grain-water.js).
    Over a part of the page marked `data-still-ground` they stay where they are while that part holds the screen,
    and rest while it is `covered`. */
+import { keepFitted, sharpest } from './full-resolution.js';
 import { createWater } from './grain-water.js';
 import { clamp, createGrains } from './grains.js';
 
@@ -172,13 +173,13 @@ export function createGrainGround() {
   document.documentElement.addEventListener('pointerleave', () => { pointer.inside = false; hand = null; });
   document.addEventListener('visibilitychange', update);
   reduced.addEventListener('change', update);
-  new ResizeObserver(() => {
+  keepFitted(canvas, () => {
     size.width = canvas.clientWidth;
     size.height = canvas.clientHeight;
-    size.density = Math.min(SHARPNESS, devicePixelRatio || 1);
+    size.density = sharpest(SHARPNESS);
     grains.resize(size);
     water.resize(size.width, size.height);
     table.write(water.values, water.columns, water.rows);
     update();
-  }).observe(canvas);
+  });
 }

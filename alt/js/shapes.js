@@ -100,8 +100,8 @@ export class Mesh {
     }
     return this;
   }
-  /** A branch through `path`, each point with its own thickness. */
-  tube(path, radii, around = 8) {
+  /** A branch through `path`, each point with its own thickness, and its own colour if `tints` has them. */
+  tube(path, radii, around = 8, tints = null) {
     const rings = path.map((p, i) => {
       const ahead = normal(sub(path[Math.min(path.length - 1, i + 1)], path[Math.max(0, i - 1)]));
       const side = normal(cross(ahead, Math.abs(ahead[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
@@ -110,6 +110,7 @@ export class Mesh {
     return this.sheet(around, rings.length - 1, (c, r) => {
       const { p, side, up, r: radius } = rings[r];
       const angle = (c / around) * Math.PI * 2;
+      if (tints) this.tint = tints[r];
       const n = add(times(side, Math.cos(angle)), times(up, Math.sin(angle)));
       return [add(p, times(n, radius)), n, c / around, r];
     });

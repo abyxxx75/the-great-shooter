@@ -16,10 +16,12 @@ export function createFinish(engine, canvas, cloth) {
   const down = engine.program('down', ...S.DOWN);
   const up = engine.program('up', ...S.UP);
   const finish = engine.program('finish', ...S.FINISH);
+  let crisp = 1; // off where every point of the screen has its own: there it would add work and nothing to see
   return {
     stage, mirror, flat, format, samples,
     resize(width, height) {
       stage.resize(width, height);
+      crisp = width < innerWidth * (devicePixelRatio || 1) * 0.96 ? 1 : 0;
       flat.resize(width, height);
       mirror.resize(width * 0.45, height * 0.45);
       steps.forEach((step, i) => step.resize(width / 2 ** (i + 2), height / 2 ** (i + 2)));
@@ -49,7 +51,7 @@ export function createFinish(engine, canvas, cloth) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       const aspect = canvas.width / canvas.height;
-      finish.use({ picture: flat, halo: steps[0], blurred: steps[0], cloth, ratio: aspect > 1 ? [aspect, 1] : [1, 1 / aspect], ...values });
+      finish.use({ picture: flat, halo: steps[0], blurred: steps[0], cloth, ratio: aspect > 1 ? [aspect, 1] : [1, 1 / aspect], crisp, ...values });
       engine.cover();
     },
   };

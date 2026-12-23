@@ -26,13 +26,13 @@
 .strip__name { flex: none; margin-right: var(--fill, 0); display: grid; place-items: center; padding-inline: .32em; font-size: calc(var(--tall) * .48); white-space: nowrap; }
 .strip__frame { position: relative; flex: none; height: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 12px; isolation: isolate; }
 .strip__frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 64%; }
-.has-negatives img:not(.strip__negative) { opacity: 0; transition: opacity .48s var(--gd-ease-s); }
+.has-negatives img:not(.strip__negative) { opacity: 0; transition: opacity var(--gd-duration-slow) var(--gd-ease-s); }
 .has-negatives .strip:is(:hover, :focus-visible, .is-clear) img:not(.strip__negative) { opacity: 1; }
 /* A phone shows fewer photographs between the names, so a name is always in view. */
 @media (max-width: 767px) { .strip__frame:is(:nth-child(6n+4), :nth-child(6n+5), :nth-child(6n)) { display: none; } .strip { --tall: 144px; } }
 
 /* The walk: the screen holds still while the scroll moves the walker (js/home-walk.js). */
-.walk { position: relative; height: 720svh; }
+.walk { position: relative; height: 684svh; }
 .walk__screen { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .walk__grains { display: block; width: 100%; height: 100%; }
 
@@ -78,8 +78,8 @@
 .way:focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 8px; border-radius: 24px; }
 .way__label { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 20px; border-radius: 20px; font: 600 14px/20px var(--font-sans); white-space: nowrap; }
 .way__label.gd-glass { background: color-mix(in srgb, var(--gd-color-ground) 72%, transparent); }
-.way .projector { display: block; width: 132px; margin-bottom: -8px; overflow: visible; filter: drop-shadow(0 12px 20px rgba(8, 3, 0, .8)); transition: scale .48s var(--gd-ease-s); transform-origin: 50% 70%; }
-.way .projector__lens { filter: drop-shadow(0 0 10px rgba(255, 196, 120, .9)) drop-shadow(0 0 28px rgba(237, 128, 0, .8)); transition: filter .48s var(--gd-ease-s); }
+.way .projector { display: block; width: 132px; margin-bottom: -8px; overflow: visible; filter: drop-shadow(0 12px 20px rgba(8, 3, 0, .8)); transition: scale var(--gd-duration-slow) var(--gd-ease-s); transform-origin: 50% 70%; }
+.way .projector__lens { filter: drop-shadow(0 0 10px rgba(255, 196, 120, .9)) drop-shadow(0 0 28px rgba(237, 128, 0, .8)); transition: filter var(--gd-duration-slow) var(--gd-ease-s); }
 .projector__reel { animation: reel-turn var(--lap, 9s) linear infinite; }
 @keyframes reel-turn { to { rotate: 360deg; } }
 @media (hover: hover) { .way:hover .projector { scale: 1.08; } .way:hover .projector__lens { filter: drop-shadow(0 0 16px rgba(255, 220, 166, 1)) drop-shadow(0 0 56px rgba(255, 160, 60, 1)); } }

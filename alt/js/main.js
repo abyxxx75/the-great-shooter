@@ -10,11 +10,11 @@ import { createWeather } from '../../js/weather.js';
 import { createDial } from './dial.js';
 import { createSunSwitch } from '../../js/sun-switch.js';
 import { createFinish, spotOf } from './finish.js';
-import { POSTER } from './fronts.js';
 import { M, add, clamp, createEngine, ease, makeView, mirrorView, mix, mix3, smooth, times } from './gl.js';
 import { createHall, HALL, HOUSE } from './house.js';
-import { PLATE } from './house-life.js';
 import { createOpening } from './opening.js';
+import { later, laterPicture, nowCalm } from './later.js';
+import { slowLine } from '../../js/line.js';
 import { lightAt, onSky, PLACES, placeAt, skyPoint } from './light.js';
 import { isUpright, wideSky } from '../../js/sun-path.js';
 import * as S from './shaders.js';
@@ -27,11 +27,13 @@ import { createLens } from './lens.js';
 import { createPlay } from './play.js';
 import { createCord } from './cord.js';
 import { createRoom, ROOMS } from './room.js';
+import { makePace } from './pace.js';
 import { createRoomSwitch, lastRoom } from './room-switch.js';
 import { createStudio, PORT, RING, SHUTTER } from './studio.js';
 import { createTheatre } from './theatre.js';
 import { createViewer } from './viewer.js';
 import { createWorld, layWay } from './world.js';
+import { fullResolution, onResolution } from '../../js/full-resolution.js';
 
 const $ = (selector) => document.querySelector(selector);
 const asked = new URLSearchParams(location.search);
@@ -47,7 +49,7 @@ const ONLY_HERE = { waterfront: ['waterfront-05.jpg', 'waterfront-19.jpg', 'wate
 const SOON = 8, PAST = 2.6, KEEP = 12; // how many stops ahead a photograph rises, behind you sinks, and is put away
 const SHAPES = { 'daybreak-02.jpg': 1600 / 1200, 'daybreak-03.jpg': 1600 / 843, 'noon-05.jpg': 1600 / 786, 'noon-22.jpg': 16 / 9, 'noon-23.jpg': 16 / 9, 'night-02.jpg': 4 / 3, 'night-04.jpg': 4 / 3, 'waterfront-20.jpg': 1284 / 2278 };
 
-if (!engine) { $('.no-view').hidden = false; $('.opening').remove(); } else start().catch((problem) => { console.error(problem); $('.no-view').hidden = false; $('.opening')?.remove(); });
+if (!engine) { $('.no-view').hidden = false; $('.opening').remove(); window.tgsSun.land(); } else start().catch((problem) => { console.error(problem); $('.no-view').hidden = false; $('.opening')?.remove(); window.tgsSun.land(); });
 
 async function start() {
   const { gl } = engine;
@@ -66,17 +68,24 @@ async function start() {
     gl.bindTexture(gl.TEXTURE_2D, target.texture);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
-  const opening = createOpening({ engine, cloth, canvas });
+  const opening = createOpening({ engine, canvas });
+  opening.come(0.66);
   await pause();
   const finish = createFinish(engine, canvas, cloth);
+  opening.come(0.72);
   await pause();
   const world = createWorld(engine, cloth, { small });
-  await Promise.all([document.fonts.load('700 118px Satoshi'), document.fonts.load('500 66px Satoshi'), document.fonts.load('600 14px Manrope')]).catch(() => {});
+  await Promise.all([document.fonts.load('700 118px Satoshi'), document.fonts.load('500 66px Satoshi')]).catch(() => {});
+  opening.come(0.84);
+  await pause();
   const lens = createLens(engine), room = createRoom(engine, cloth, { still, many: (id) => howMany({ id }), sounds: createRoomSounds({ hear: () => (hear && !sound.isMuted() ? hear : null), snap: (...a) => snap(...a), tick: (loud, rate, later) => playClip('click.wav', loud, rate, later) }) }), studio = createStudio(engine, cloth, world.P, lens, room);
   await room.choose([asked.get('room'), lastRoom()].find((wanted) => ROOMS.some(({ id }) => id === wanted)) ?? ROOMS[0].id);
+  opening.come(0.94);
   await pause();
   const face = engine.picture(null); // the full moon of the 2D site, drawn once with js/sky-lights.js and kept as a picture
-  { const moon = new Image(); moon.src = 'alt/moon.png'; moon.decode().then(() => face.fill(moon)).catch(() => {}); }
+  let moonAsked = null, moonHere = false;
+  const fetchMoon = () => (moonAsked ??= (async () => { const moon = Object.assign(new Image(), { src: 'alt/moon.webp' }); await moon.decode(); face.fill(moon); moonHere = true; })().catch(() => {}));
+  later(fetchMoon);
   const sign = engine.picture(drawSign());
   // the screen on the back of the camera has a picture of its own, sharper than the rest and drawn in two halves, one after the other
   const own = { stage: engine.target({ samples: finish.samples, depth: true, format: finish.format }), flat: engine.target({ format: finish.format }), mirror: engine.target({ depth: true, format: finish.format }), long: engine.target({ format: gl.RGBA16F }), ready: false };
@@ -104,13 +113,18 @@ async function start() {
   let leaving = [];
   let view = null;
   let light = null;
-  let quality = small ? 0.85 : 0.8, hallQuality = 1; // the hall is light to draw, so it may be much sharper than the lake
+  const points = small ? { camera: 3.8e6, lake: 0.77e6, hall: 1.8e6 } : { camera: 8.3e6, lake: 1.2e6, hall: 4e6 }; // of one picture at most: the camera is what you look at closely, and the hall is light to draw
+  const pace = makePace({ gl, change: () => measure(), off: () => asked.has('bench') || fullResolution() });
+  let mirrored = false; // there is a mirror picture of the right size
   let opened = null; // the photograph in front of you
   const size = { w: 1, h: 1, aspect: 1, tan: 0.47, travel: { reach: 0.4, rise: 0.33 }, dpr: 1 };
   const numberOfPhotos = () => photos.length;
   const house = () => numberOfPhotos() + 1;
 
-  function go(next) { const hallBefore = at === 'hall'; at = next; since = 0; if (hallBefore !== (at === 'hall')) measure(); document.body.dataset.at = next; parts(); }
+  const FINEST = { camera: 3, lake: 1.6, hall: 2 }; // points of the picture to one of the page, at most
+  let drawn = 'camera'; // what is on the screen now, and so how sharp it may be
+  const roomOf = (place) => (place === 'hall' ? 'hall' : place === 'loading' || place === 'camera' || (place === 'flight' && flight?.kind === 'flat') ? 'camera' : 'lake');
+  function go(next) { at = next; since = 0; if (roomOf(at) !== drawn) { drawn = roomOf(at); pace.enter(drawn); measure(); } document.body.dataset.at = next; parts(); }
   function parts() {
     $('.ring-names').hidden = at !== 'camera';
     $('.gate').hidden = at !== 'camera';
@@ -118,32 +132,66 @@ async function start() {
     $('.lake').hidden = at !== 'lake';
     $('.dock').hidden = !(at === 'lake' || at === 'hall' || at === 'enter');
     $('.desk').hidden = at !== 'hall';
-    if (theatre) theatre.machineSwitch.hidden = at !== 'hall';
   }
 
   /* ---------- photographs ---------- */
   const X = () => clamp(size.tan * size.aspect * 3.3, 0.98, 2.15);
   let way = layWay(16);
-  function hang(photo, i) {
+  const CLEAR = 1.3; // on a wide screen nothing near the pier stands further right than this: there you see the picture house
+  function hangAll() {
+    photos.forEach(sizeUp);
+    const second = photos[1]; // the first one on the right
+    const along = size.aspect < 0.8 || !second ? 0 : Math.min(0, CLEAR - second.aside - second.w / 2);
+    for (const photo of photos) hang(photo, along);
+  }
+  function sizeUp(photo, i) {
     const area = 2.1 * 2.8;
     const ratio = photo.ratio;
     photo.h = Math.min(2.8, Math.sqrt(area / ratio)); photo.w = photo.h * ratio;
     if (size.aspect < 0.8 && photo.w > 2.5) { photo.w = 2.5; photo.h = photo.w / ratio; }
     photo.side = i % 2 ? 1 : -1;
     photo.aside = photo.side * Math.max(X(), photo.w / 2 + (size.aspect < 0.8 ? -0.3 : 0.5));
-    photo.way = way.at(i);
+  }
+  function hang(photo, along) {
+    photo.way = way.at(photo.i);
+    photo.way.x += along;
     photo.x = photo.way.x + photo.way.right[0] * photo.aside;
     photo.z = photo.way.z + photo.way.right[2] * photo.aside;
     photo.y = 0.36 + photo.h / 2;
   }
+  /* Every photograph comes twice: small, so that it stands over the water at once, and then sharp, the nearest first. */
+  const AT_ONCE = 3; // sharp ones on the way at the same time
+  /** A photograph as it stands on the lake: 1024 points high, or 1600 in full resolution. */
+  const standing = (file) => `${fullResolution() ? 'assets/photos/middle' : 'alt/photos'}/${file.replace('.jpg', '.webp')}`;
+  const BESIDE = 3; // on a slow line, how many stops ahead a photograph becomes sharp: one at a time
+  const AGAIN = 4000; // milliseconds before one that did not come is asked for again
+  const FOCUS = 0.64; // seconds a sharp one takes to come into focus
+  let coming = 0, sharpening = 0; // on the way now
+  async function bring(photo, source, done) {
+    const { picture } = photo;
+    const bitmap = await createImageBitmap(await (await fetch(source)).blob(), { imageOrientation: 'flipY' });
+    waiting.push(() => { if (!photo.gone && photo.picture === picture) { picture.fill(bitmap); done(); } bitmap.close(); });
+  }
   async function fetchPicture(photo) {
     if (photo.asked) return;
-    photo.asked = true;
-    try {
-      const blob = await (await fetch(photo.middle)).blob();
-      const bitmap = await createImageBitmap(blob, { imageOrientation: 'flipY' });
-      waiting.push(() => { if (photo.gone) return; photo.picture.fill(bitmap); photo.ready = true; bitmap.close(); });
-    } catch (problem) { photo.asked = false; console.warn(`${photo.file} could not be loaded`, problem); }
+    photo.asked = true; coming++;
+    try { await bring(photo, `assets/thumbs/${photo.file}`, () => { photo.ready = true; }); }
+    catch (problem) { setTimeout(() => { photo.asked = false; }, AGAIN); console.warn(`${photo.file} could not be loaded`, problem); }
+    finally { coming--; }
+  }
+  async function fetchSharp(photo) {
+    photo.sharp = true; sharpening++;
+    try { await bring(photo, photo.middle, () => { photo.soft = photo.born && !still() ? 1 : 0; }); }
+    catch { setTimeout(() => { photo.sharp = false; }, AGAIN); }
+    finally { sharpening--; }
+  }
+  function sharpenNext() {
+    const slow = slowLine();
+    if (coming || sharpening >= (slow ? 1 : AT_ONCE)) return;
+    let next = null, least = slow ? BESIDE : SOON + 2;
+    for (const photo of photos) { const away = Math.abs(photo.i + 1 - s); if (photo.ready && !photo.sharp && away < least) { next = photo; least = away; } }
+    if (next) fetchSharp(next);
+    else if (!sharpening && photos.some(({ ready }) => ready)) nowCalm(); // everything you can see is there: the rest may come
   }
   const howMany = ({ id }) => REELS.find((reel) => reel.id === id).photos.length + (ONLY_HERE[id]?.length ?? 0);
   const waiting = []; // pictures for the graphics card, one for each frame
@@ -151,12 +199,13 @@ async function start() {
     leaving.push(...photos);
     const files = [...REELS.find(({ id }) => id === place.id).photos, ...(ONLY_HERE[place.id] ?? [])];
     way = layWay(files.length);
-    photos = files.map((file, i) => ({ file, i, series: place.name, ratio: SHAPES[file] ?? 0.75, middle: `alt/photos/${file}`, picture: engine.picture(null), born: 0, wait: i < SOON ? delay + 0.25 + i * 0.16 : 0, seen: 1, depth: 9, lift: 0, stand: M.one() }));
-    photos.forEach(hang);
+    photos = files.map((file, i) => ({ file, i, series: place.name, ratio: SHAPES[file] ?? 0.75, middle: standing(file), picture: engine.picture(null), born: 0, wait: i < SOON ? delay + 0.25 + i * 0.16 : 0, soft: 0, seen: 1, depth: 9, lift: 0, stand: M.one() }));
+    hangAll();
     listPrints();
   }
   const depthOf = (photo) => (view ? (photo.x - view.eye[0]) * view.ahead[0] + (photo.z - view.eye[2]) * view.ahead[2] : 9);
   function stepPhotos(seconds) {
+    sharpenNext();
     for (const photo of photos) {
       const off = photo.i + 1 - s; // how many stops it is ahead of you
       const wanted = off < SOON && off > -PAST;
@@ -164,7 +213,8 @@ async function start() {
       if (photo.ready && wanted) photo.wait -= seconds;
       if (photo.wait <= 0 && wanted && photo.born < 1) photo.born = still() ? 1 : Math.min(1, photo.born + seconds / (since < 8 ? 2.6 : 1.5));
       if (!wanted && photo.born > 0) photo.born = still() ? 0 : Math.max(0, photo.born - seconds / 0.9);
-      if (photo.ready && !photo.born && Math.abs(off) > KEEP) { gl.deleteTexture(photo.picture.texture); photo.picture = engine.picture(null); photo.ready = photo.asked = false; }
+      if (photo.ready && !photo.born && Math.abs(off) > KEEP) { gl.deleteTexture(photo.picture.texture); photo.picture = engine.picture(null); photo.ready = photo.asked = photo.sharp = false; }
+      if (photo.soft) photo.soft = Math.max(0, photo.soft - seconds / FOCUS);
       const bob = still() ? 0 : Math.sin(time * 0.7 + photo.i * 1.7) * 0.02;
       const turn = -photo.side * (size.aspect < 0.8 ? 0.16 : 0.3);
       photo.turn = turn;
@@ -451,7 +501,6 @@ async function start() {
     world.P.beam ??= engine.program('beam', ...S.BEAM);
     hall = createHall(engine, cloth, world.P);
     theatre = createTheatre({ desk: $('.desk'), canvas: $('.film-source'), still });
-    $('.desk').before(theatre.machineSwitch);
   }
   let curtainUp = null;
 
@@ -656,14 +705,17 @@ async function start() {
     const tan = clamp(0.46 + Math.max(0, 1 - aspect) * 0.26, 0.46, 0.6);
     const half = Math.atan(tan * aspect);
     Object.assign(size, { w, h, aspect, tan, travel: { reach: Math.min(0.5, half * 0.8), rise: 0.3, upright: isUpright(w, h), wide: tan * aspect } });
-    const most = at === 'hall' ? (small ? 1.8e6 : 4e6) * hallQuality : (small ? 0.9e6 : 1.5e6) * quality;
-    const density = Math.min(devicePixelRatio || 1, Math.sqrt(most / (w * h)), at === 'hall' ? 2 : 1.6);
+    const full = fullResolution(), whole = devicePixelRatio || 1; // full resolution: every point of the screen, wherever you are
+    const density = full ? whole : Math.min(whole, Math.sqrt((points[drawn] * pace.size) / (w * h)), FINEST[drawn]);
     size.dpr = density;
+    finish.stage.smooth(Math.min(finish.samples, !full && (pace.spared || (drawn !== 'lake' && density >= 1.5)) ? 2 : 4)); // where points are this small, edges need less help
+    mirrored = false;
     finish.resize(w * density, h * density);
     world.layArc(size.travel);
-    photos.forEach(hang);
+    hangAll();
   }
   addEventListener('resize', measure);
+  onResolution(measure);
   measure();
 
   /* ---------- the sun and the ring it sits on ---------- */
@@ -688,13 +740,10 @@ async function start() {
   }
 
   /* ---------- drawing ---------- */
-  let frames = [];
-  let raised = 0, lowered = null, slowDisplay = false;
-  let checked = 0;
   const put = (element, x, y) => { element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
   const inPixels = (spot) => [spot[0] * size.w, (1 - spot[1]) * size.h];
 
-  const scene = { time: 0, waves, moonFace: face, arc: 0, pixels: 900, signs: null };
+  const scene = { time: 0, waves, moonFace: face, moonUp: 0, arc: 0, pixels: 900, signs: null };
   scene.signs = (shared, card) => {
     const plate = hallCard;
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -702,14 +751,19 @@ async function start() {
     plate.draw();
     gl.disable(gl.BLEND);
     card.set({ mode: 0, gain: shared.gain * 1.15, born: 1, seen: 1, lift: 0 });
-    world.front.posters.forEach((spot, i) => { card.set({ photo: posters[beside(i ? 1 : -1).id], lift: postered === i ? 1 : 0, model: M.all(M.move(...spot), M.size(POSTER.w, POSTER.h, 1)) }); plate.draw(); });
+    paneCards.forEach((pane, i) => { card.set({ photo: posterOf(beside(i ? 1 : -1).id), lift: postered === i ? 3 : 0, model: M.move(...world.front.at) }); pane.draw(); });
   };
   const hallCard = engine.shape({ points: [-0.5, -0.5, 0, 0, 0, 1, 0, 0, 0.5, -0.5, 0, 0, 0, 1, 1, 0, 0.5, 0.5, 0, 0, 0, 1, 1, 1, -0.5, -0.5, 0, 0, 0, 1, 0, 0, 0.5, 0.5, 0, 0, 0, 1, 1, 1, -0.5, 0.5, 0, 0, 0, 1, 0, 1], shares: [3, 3, 2] });
+  const paneCards = world.front.panes.map(({ photo }) => engine.shape({ points: photo, shares: [3, 3, 2] }));
   /* The two photographs beside the door lead on: the gallery before this one on the left, the one after it on the right.
      The day goes round, so before Daybreak comes Night. */
   const beside = (way) => PLACES[(PLACES.indexOf(place) + way + PLACES.length) % PLACES.length];
-  const POSTERS = { daybreak: 'daybreak-10.jpg', noon: 'noon-33.jpg', waterfront: 'waterfront-01.jpg', night: 'night-06.jpg' };
-  const posters = Object.fromEntries(Object.entries(POSTERS).map(([id, file]) => { const picture = engine.picture(null); const image = new Image(); image.src = `alt/photos/${file}`; image.decode().then(() => picture.fill(image)).catch(() => {}); return [id, picture]; }));
+  const POSTERS = { daybreak: 'daybreak-10.webp', noon: 'noon-33.webp', waterfront: 'waterfront-01.webp', night: 'night-06.webp' };
+  const posters = {};
+  function posterOf(id) { // it is asked for when the front of the house is drawn for the first time
+    if (!posters[id]) { posters[id] = engine.picture(null); laterPicture(standing(POSTERS[id])).then((image) => posters[id].fill(image)); }
+    return posters[id];
+  }
   let postered = null;
   const waysOn = [-1, 1].map((way, i) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', className: 'way-on away' });
@@ -728,13 +782,16 @@ async function start() {
     if (onto) { view.frame = onto.frame; view.pane = onto.pane; view.matrix = M.by(onto.frame, view.matrix); }
     world.castShade(light);
     scene.pixels = ((finish.stage.height / 2) / tan) * (onto?.scale ?? 1);
-    const under = mirrorView(view);
     const all = [...leaving, ...photos].filter((photo) => photo.ready && photo.born > 0).sort((a, b) => b.depth - a.depth);
-    finish.mirror.open();
-    only(onto?.pane, finish.mirror);
-    world.draw(under, light, scene);
-    world.photographs(under, light, { ...scene, pixels: scene.pixels * 0.45 }, all);
-    only(null);
+    if (onto || !mirrored || !pace.spared || pictures % 2) { // a weak device mirrors only every second picture: the waves hide it
+      const under = mirrorView(view);
+      finish.mirror.open();
+      only(onto?.pane, finish.mirror);
+      world.draw(under, light, scene);
+      world.photographs(under, light, { ...scene, pixels: scene.pixels * 0.45 }, all);
+      only(null);
+      mirrored = !onto;
+    }
     finish.stage.open();
     only(onto?.pane, finish.stage);
     world.draw(view, light, scene);
@@ -854,7 +911,7 @@ async function start() {
         lookNow = { eye: mix3(FROM.eye, there.eye, here), to: mix3(FROM.to, there.to, here) };
         if (t < NEAR) { shootLake(lookNow, free); finish.stage.open(); } // still a screen
         else { drawLake(lookNow.eye, lookNow.to, screenOf(bench)); wash(); } // now the lake itself, as sharp as everything
-        look_.rays = t < NEAR ? 0 : rays(look_) * smooth(0.6, 1, t);
+        look_.rays = t < NEAR || pace.spared > 1 ? 0 : rays(look_) * smooth(0.6, 1, t);
       } else finish.stage.open();
       drawStudio(back && t >= NEAR ? 'screen' : null, undefined, free, smooth(0.6, 0.1, t));
     }
@@ -892,19 +949,24 @@ async function start() {
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!document.hidden) paint(now);
+    if (document.hidden || pace.early(now, frame.last)) return;
+    const from = performance.now();
+    paint(now);
+    pace.after(from);
   }
   function paint(now) {
     const raw = now - (frame.last ?? now);
     frame.last = now;
     const seconds = Math.min(0.05, raw / 1000);
-    frames.push(raw); pictures++;
+    pictures++;
     if (!still() || at === 'flight') time += seconds;
     since = held != null && at === 'flight' ? held : since + seconds;
     const rate = (at === 'camera' || at === 'flight') ? play.speed() ** (at === 'flight' ? 0 : 1) : 1; // the lake has a time of its own: the exposure time changes it
     if (!still() || at === 'flight') scene.time += seconds * rate;
+    if (place.id === 'night') fetchMoon(); // it cannot wait there
+    if (moonHere && scene.moonUp < 1) scene.moonUp = still() ? 1 : Math.min(1, scene.moonUp + seconds / 0.64);
     waiting.shift()?.();
-    if (now - checked > 1500) pace(now); // before drawing: a new size empties the picture
+    pace.before(now, raw, at === 'hall' ? since > 0.4 : (at !== 'loading' && since > 3 && !photos.some(({ asked, ready }) => asked && !ready)), at === 'hall' && since < 2.5); // before drawing: a new size empties the picture. In the hall it looks at once, while the flash and the shut curtain hide the change
 
     stepAngle(seconds);
     stepCounter(seconds, now);
@@ -917,7 +979,6 @@ async function start() {
     soft += (Math.max(softGoal, dial.isOpen ? 0.86 : 0) - soft) * Math.min(1, seconds * 6);
     orange += ((effects.on('hue') ? 1 : 0) - orange) * Math.min(1, seconds * 3);
     stepWeather();
-    theatre?.hum(seconds);
     world.step(still() ? 0 : seconds * rate, scene.time, lookNow.eye);
     world.life.step(seconds, { time, angle, opening: at === 'enter' ? { eye: lookNow.eye, time: since } : null, calm: still() }); world.life.say([-1, 1].map((way) => beside(way).name));
     stepPhotos(seconds);
@@ -997,7 +1058,7 @@ async function start() {
       scene.arc += (free * mix(0.34, 1, smooth(1.2, 0.2, s)) - scene.arc) * Math.min(1, seconds * 3);
       lookNow = { eye, to };
       drawLake(eye, to);
-      look_.rays = rays(look_) * mix(1, 0.4, smooth(house() - 1, house(), s));
+      look_.rays = pace.spared > 1 ? 0 : rays(look_) * mix(1, 0.4, smooth(house() - 1, house(), s));
       look_.flash = at === 'enter' ? flash : 0;
       if (at === 'lake') overLake();
       if (s > 1 && !hall && Math.abs(speed) < 0.02 && since > 5) prepareHall(); // while nothing moves
@@ -1021,9 +1082,6 @@ async function start() {
       film.fill($('.film-source'));
       finish.stage.open();
       hall.draw(view, time, theatre.state, film, seconds);
-      // the button that silences the projector stands beside it
-      const beside = inPixels(spotOf(view, hall.beside));
-      theatre.machineSwitch.style.transform = `translate(${beside[0].toFixed(1)}px, ${beside[1].toFixed(1)}px)`;
       look_.flash = 0.96 * (1 - smooth(0, 1.1, since)) * (still() ? 0 : 1);
       look_.gain = 1; look_.bloom = 0.2; look_.vignette = 0.5;
       dial.show({ angle, place: 'cinema', text: 'Cinema', first: true, last: true });
@@ -1035,7 +1093,7 @@ async function start() {
   }
   /** The opened dial is drawn as fine as the screen allows, while the place behind it stays as it is. */
   function sharpen(on) {
-    const fine = on ? Math.max(size.dpr, Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (size.w * size.h)))) : 0, w = fine ? Math.round(size.w * fine) : finish.stage.width, h = fine ? Math.round(size.h * fine) : finish.stage.height;
+    const fine = on ? Math.max(size.dpr, fullResolution() ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (size.w * size.h)))) : 0, w = fine ? Math.round(size.w * fine) : finish.stage.width, h = fine ? Math.round(size.h * fine) : finish.stage.height;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
   function rays(values) {
@@ -1079,8 +1137,8 @@ async function start() {
     door.classList.toggle('away', !there);
     if (there) { const [ax, ay] = inPixels(doorA), [bx, by] = inPixels(doorB), wide = Math.max(56, bx - ax), high = Math.max(56, by - ay); put(door, (ax + bx - wide) / 2, (ay + by - high) / 2); door.style.width = `${wide.toFixed(0)}px`; door.style.height = `${high.toFixed(0)}px`; }
     waysOn.forEach((button, i) => {
-      const [x, y, z] = world.front.posters[i], next = beside(i ? 1 : -1);
-      const a = there && spotOf(view, [x - POSTER.w / 2, y + POSTER.h / 2, z]), b = there && spotOf(view, [x + POSTER.w / 2, HOUSE.floor - 0.06 + PLATE.y - PLATE.h / 2, HOUSE.z + PLATE.z]);
+      const next = beside(i ? 1 : -1), [high, low] = world.front.panes[i].corners;
+      const a = there && spotOf(view, high), b = there && spotOf(view, low);
       button.classList.toggle('away', !a || !b);
       if (!a || !b) return;
       const [ax, ay] = inPixels(a), [bx, by] = inPixels(b);
@@ -1091,37 +1149,19 @@ async function start() {
     const text = stop === 0 ? (touch.matches ? 'Swipe up to walk in' : 'Scroll to walk in') : stop >= house() ? 'The picture house' : `${place.name}, ${stop} of ${numberOfPhotos()}`;
     dial.show({ angle, place: stop >= house() ? 'cinema' : place.id, text, first: stop === 0, last: false });
   }
-  /** Keeps it smooth: a slower computer gets a softer picture, not a slower one. */
-  function pace(now) {
-    const sorted = frames.slice(5).sort((a, b) => a - b);
-    frames = [];
-    checked = now;
-    if (sorted.length < 12 || at === 'loading' || asked.has('bench')) return;
-    const middle = sorted[sorted.length >> 1];
-    stats.ms = middle; stats.slow = sorted[Math.floor(sorted.length * 0.95)]; stats.size = `${finish.stage.width}x${finish.stage.height}`;
-    const settled = since > 3 && !photos.some(({ asked, ready }) => asked && !ready);
-    if (at === 'hall') { if (middle > 21 && since > 5 && hallQuality > 0.3) { hallQuality *= 0.8; measure(); } return; }
-    // Some displays show only 30 pictures a second, to save power: then a softer picture is no faster, and it gets its sharpness back.
-    if (middle > (slowDisplay ? 40 : 21) && settled && quality > 0.4) {
-      lowered ??= { ms: middle, quality, steps: 0 };
-      if (lowered.steps >= 3 && middle > lowered.ms * 0.94) { quality = lowered.quality; slowDisplay = true; lowered = null; } else { lowered.steps++; quality *= 0.85; }
-      measure();
-    } else if (middle <= 21) lowered = null;
-    if (middle < 17.5 && stats.slow < 19 && quality < 0.8 && raised < 2) { raised++; quality *= 1.12; measure(); }
-  }
-  const stats = { ms: 0, slow: 0, size: '' };
-  window.journey = { stats, step, dial, world, life: room.life, roomThings: () => room.things(size.aspect), get song() { return theatre?.song; }, hold(moment) { held = moment; }, turn(to, up = 0) { hasTurned = true; spinGoal = to; tiltGoal = up; }, get state() { return { at, s, goal, angle, spin, tilt, back: step.value, gaze: step.gaze, flight: flight?.kind, place: place.id, photos: photos.length, born: photos.map(({ born }) => born), opened, quality, dim, canoes: world.canoesAt(), canoe: world.canoes, glow, play: { zoom: play.zoom.value, time: play.time.value, side: play.screen.side, nod: play.screen.nod, out: play.screen.out, keys: play.keys.map((key) => key.deep), lit: play.keys.map((key) => key.lit), restless: play.restless }, lens: lens.state, counter: studio.counter.value, room: room.state }; }, goTo, travel, enter, set(zoom, time = 2, side = 0, nod = 0) { play.zoom.set(zoom); play.time.set(time); play.tilt(side, nod); grips.say(); } };
+  const stats = { get ms() { return pace.stats.gap; }, get slow() { return pace.stats.slow; }, get cost() { return pace.stats.cost; }, get level() { return pace.level; }, get size() { return `${finish.stage.width}x${finish.stage.height}`; } };
+  window.journey = { stats, pace, step, dial, world, life: room.life, roomThings: () => room.things(size.aspect), get song() { return theatre?.song; }, hold(moment) { held = moment; }, turn(to, up = 0) { hasTurned = true; spinGoal = to; tiltGoal = up; }, get state() { return { at, s, goal, angle, spin, tilt, back: step.value, gaze: step.gaze, flight: flight?.kind, place: place.id, photos: photos.length, born: photos.map(({ born }) => born), opened, quality: pace.size, dim, canoes: world.canoesAt(), canoe: world.canoes, glow, play: { zoom: play.zoom.value, time: play.time.value, side: play.screen.side, nod: play.screen.nod, out: play.screen.out, keys: play.keys.map((key) => key.deep), lit: play.keys.map((key) => key.lit), restless: play.restless }, lens: lens.state, counter: studio.counter.value, room: room.state }; }, goTo, travel, enter, set(zoom, time = 2, side = 0, nod = 0) { play.zoom.set(zoom); play.time.set(time); play.tilt(side, nod); grips.say(); } };
 
   if (asked.has('bench')) window.journey.cost = (many = 40) => { // milliseconds for one whole picture, without waiting for the display
     const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    checked = performance.now() + 1e6; gl.bindFramebuffer(gl.FRAMEBUFFER, null); wait();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); wait();
     const from = performance.now();
     for (let i = 0; i < many; i++) paint(performance.now());
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); wait();
     const took = (performance.now() - from) / many;
-    checked = performance.now(); frames = [];
     return +took.toFixed(1);
   };
+  if (asked.has('bench')) window.journey.inHall = () => ({ engine, finish, hall, theatre, film, view, P: world.P, time, measure }); // to see what each part of the hall costs
   if (asked.has('bench')) window.journey.room = room; // roomcost.mjs holds it still to see what it costs
   if (asked.has('bench')) window.journey.bench = (many = 12) => { // how long each part of the picture takes
     const wait = () => { engine.copy(finish.stage, finish.flat); for (const part of [finish.mirror, finish.flat]) { gl.bindFramebuffer(gl.FRAMEBUFFER, part.frame); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4)); } };
@@ -1148,24 +1188,36 @@ async function start() {
   $('.dock').hidden = true;
   const direct = asked.get('at');
   light = lightAt(angle, size.travel);
-  // the lake is drawn once behind the blades: the first time takes longest, and the first turn of the camera must not wait for it
-  drawLake(FROM.eye, FROM.to);
+  const toLake = ['lake', 'house', 'cinema'].includes(direct);
+  if (toLake) { await engine.built(); drawLake(FROM.eye, FROM.to); }
   bench = studioView(standAt(studioFar, 0));
   studio.sunlight(bench, { time, middle: [0.5, 0.5], strong: 1 });
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4));
+  opening.come(1);
   await pause();
   parts();
   requestAnimationFrame(frame);
-  if (direct === 'lake' || direct === 'house' || direct === 'cinema') {
-    await opening.skip();
+  const inLight = window.tgsSun.shining; // they came with the sun from the 2D site: its light is the opening
+  if (toLake) {
+    if (inLight) opening.skip(); else await opening.skip();
     land();
     if (direct !== 'lake') { s = goal = house(); }
     if (direct === 'cinema') { prepareHall(); curtainUp = theatre.enter(place.id); sit(); }
-    fade(0);
+    if (inLight) {
+      dim = dimGoal = 0;
+      await new Promise((seen) => { requestAnimationFrame(() => requestAnimationFrame(seen)); }); // only once the lake has been drawn is it known where its sun stands
+      const own = direct === 'lake' && spotOf(view, add(view.eye, times(light.sunDir, 500))), [x, y] = own ? inPixels(own) : [];
+      window.tgsSun.land(own ? { x, y } : null);
+    } else fade(0);
   } else {
-    await opening.open(() => { dim = dimGoal = 0; });
+    if (inLight) { opening.skip(); dim = dimGoal = 0; await pause(); window.tgsSun.land(); } else await opening.open(() => { dim = dimGoal = 0; });
     go('camera');
-    $('.gate').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'backwards', easing: 'cubic-bezier(.65,0,.35,1)' });
+    $('.gate').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, fill: 'backwards', easing: 'cubic-bezier(.65,0,.35,1)' });
+    // the lake is drawn once out of sight: the first time takes longest, and the first turn of the camera must not wait for it
+    await engine.built();
+    await pause();
+    if (at === 'camera') drawLake(FROM.eye, FROM.to);
+    nowCalm();
   }
 }
 

@@ -1,7 +1,7 @@
 /* The lake: one place, made from what is in the photographs. A wide water with hills behind it, a rock with a lone tree,
    boats, reeds and a pier. The picture house (js/house.js) stands on the far shore. The photographs stand on the water
    in an avenue that starts at the pier and ends at the picture house. */
-import { M, add, clamp, cross, makeView, mirrorView, mix, normal, smooth, sub, times } from './gl.js';
+import { M, add, clamp, cross, ease, makeView, mirrorView, mix, normal, smooth, sub, times } from './gl.js';
 import { createCanoes } from './canoes.js';
 import { buildFront } from './fronts.js';
 import { HOUSE } from './house.js';
@@ -215,6 +215,7 @@ export function createWorld(engine, cloth, { small }) {
   const canoes = createCanoes(engine, { small });
 
   /* ---------- photographs ---------- */
+  const SOFT = 1.3; // how unsharp a small photograph is, in steps of half the size: the sharp one starts there and comes into focus
   const print = new Mesh(); // a thin plate, one unit wide and tall; its front carries the picture
   const face = (a, b, c, d, n, uv) => { const s = [a, b, c, d].map((p, i) => print.point(p, n, ...uv[i])); print.index.push(s[0], s[1], s[2], s[0], s[2], s[3]); };
   const h = 0.5, t = 0.018, corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -298,7 +299,7 @@ export function createWorld(engine, cloth, { small }) {
       if (on('land')) { P.land.use(shared); land.draw(); }
       if (on('solids')) scene.signs?.(shared, P.card);
       if (!on('sky')) return;
-      P.sky.use(shared, { ahead: view.ahead, right: view.right, up: view.up, open: [view.tan * view.aspect, view.tan], frame: view.frame ?? M.one(), moonFace: scene.moonFace });
+      P.sky.use(shared, { ahead: view.ahead, right: view.right, up: view.up, open: [view.tan * view.aspect, view.tan], frame: view.frame ?? M.one(), moonFace: scene.moonFace, moonUp: scene.moonUp });
       engine.cover();
     },
     water(view, light, scene, reflection, size) {
@@ -319,9 +320,10 @@ export function createWorld(engine, cloth, { small }) {
       P.card.use(shared, { mode: 0, stretch: [1, 1, 1] });
       for (const photo of list) {
         if (photo.born <= 0.5 || photo.seen < 0.02) continue;
-        P.card.set({ photo: photo.picture, model: M.by(photo.stand, M.size(photo.w, photo.h, 1)), born: smooth(0.62, 1, photo.born), seen: photo.seen, lift: photo.lift });
+        P.card.set({ photo: photo.picture, model: M.by(photo.stand, M.size(photo.w, photo.h, 1)), born: smooth(0.62, 1, photo.born), seen: photo.seen, lift: photo.lift, soft: photo.soft ? SOFT * ease(photo.soft) : 0 });
         prints.draw();
       }
+      P.card.set({ soft: 0 });
       P.grains.use(shared, { pixels: scene.pixels });
       for (const photo of list) {
         if (photo.born <= 0 || photo.born >= 1 || photo.seen < 0.02) continue;

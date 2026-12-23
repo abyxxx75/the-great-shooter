@@ -1,5 +1,6 @@
 /* Weather drawn over photographs: rain, embers, sunlight or night sand, on one canvas.
    The level runs from 0 (clear) to 1 (full) and eases, so weather builds up and settles instead of snapping. */
+import { keepFitted, sharpest } from './full-resolution.js';
 
 const TAU = Math.PI * 2;
 const between = (min, max) => min + Math.random() * (max - min);
@@ -253,8 +254,8 @@ export function createWeather(canvas, kind, sharpness = 2) {
     }
   }
 
-  new ResizeObserver(() => {
-    const density = Math.min(weather.sharpness ?? sharpness, devicePixelRatio || 1);
+  keepFitted(canvas, () => {
+    const density = sharpest(weather.sharpness ?? sharpness);
     view.width = canvas.clientWidth;
     view.height = canvas.clientHeight;
     canvas.width = Math.round(view.width * density);
@@ -265,7 +266,7 @@ export function createWeather(canvas, kind, sharpness = 2) {
       items = Array.from({ length: Math.round(weather.capacity(view.width * view.height) * view.level) }, () => weather.spawn(view, true));
     }
     update();
-  }).observe(canvas);
+  });
   new IntersectionObserver((entries) => {
     visible = entries.at(-1).isIntersecting;
     update();

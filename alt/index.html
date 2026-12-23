@@ -11,15 +11,75 @@
 <link rel="stylesheet" href="vendor/great-designer-ds/css/styles.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="css/console.css">
 <link rel="stylesheet" href="css/cinema.css">
 <link rel="stylesheet" href="css/sun-switch.css">
 <link rel="stylesheet" href="alt/journey.css">
+<script>
+  /* The lens of the opening turns by how much has come: the parts below fill the first 60 hundredths, alt/js/main.js the rest. */
+  { const parts = 'link[rel=modulepreload]', root = document.documentElement; let come = 0;
+    document.addEventListener('load', ({ target }) => { if (target.matches?.(parts)) root.style.setProperty('--loaded', (++come / document.querySelectorAll(parts).length * 0.6).toFixed(3)); }, true);
+    /* the light of the room you were in last, asked for before the program that needs it */
+    let room = new URLSearchParams(location.search).get('room'); try { room ??= localStorage.getItem('great-shooter-room'); } catch { /* not allowed here */ }
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: `alt/rooms/${room === 'studio' ? room : 'darkroom'}.light` })); }
+</script>
+<link rel="preload" href="vendor/great-designer-ds/fonts/Satoshi-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/great-designer-ds/fonts/Satoshi-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/sunlight.js"></script>
+<link rel="modulepreload" href="vendor/great-designer-ds/dist/effects/index.js">
+<link rel="modulepreload" href="js/effects.js">
+<link rel="modulepreload" href="js/line.js">
+<link rel="modulepreload" href="js/recordings.js">
+<link rel="modulepreload" href="js/reels.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/visit.js">
+<link rel="modulepreload" href="js/weather-sound.js">
+<link rel="modulepreload" href="js/weather.js">
+<link rel="modulepreload" href="js/sun-path.js">
+<link rel="modulepreload" href="js/sun-switch.js">
+<link rel="modulepreload" href="js/cinema-screen.js">
+<link rel="modulepreload" href="js/console.js">
+<link rel="modulepreload" href="js/noise.js">
+<link rel="modulepreload" href="alt/js/main.js">
+<link rel="modulepreload" href="alt/js/later.js">
+<link rel="modulepreload" href="alt/js/gl.js">
+<link rel="modulepreload" href="alt/js/shaders.js">
+<link rel="modulepreload" href="alt/js/light.js">
+<link rel="modulepreload" href="alt/js/shapes.js">
+<link rel="modulepreload" href="alt/js/opening.js">
+<link rel="modulepreload" href="alt/js/finish.js">
+<link rel="modulepreload" href="alt/js/world.js">
+<link rel="modulepreload" href="alt/js/canoes.js">
+<link rel="modulepreload" href="alt/js/house.js">
+<link rel="modulepreload" href="alt/js/house-life.js">
+<link rel="modulepreload" href="alt/js/fronts.js">
+<link rel="modulepreload" href="alt/js/studio.js">
+<link rel="modulepreload" href="alt/js/room.js">
+<link rel="modulepreload" href="alt/js/darkroom.js">
+<link rel="modulepreload" href="alt/js/photo-studio.js">
+<link rel="modulepreload" href="alt/js/things.js">
+<link rel="modulepreload" href="alt/js/life.js">
+<link rel="modulepreload" href="alt/js/lens.js">
+<link rel="modulepreload" href="alt/js/back.js">
+<link rel="modulepreload" href="alt/js/lettering.js">
+<link rel="modulepreload" href="alt/js/grips.js">
+<link rel="modulepreload" href="alt/js/dial.js">
+<link rel="modulepreload" href="alt/js/dial-looks.js">
+<link rel="modulepreload" href="alt/js/cord.js">
+<link rel="modulepreload" href="alt/js/counter.js">
+<link rel="modulepreload" href="alt/js/play.js">
+<link rel="modulepreload" href="alt/js/pace.js">
+<link rel="modulepreload" href="alt/js/step-back.js">
+<link rel="modulepreload" href="alt/js/viewer.js">
+<link rel="modulepreload" href="alt/js/room-sounds.js">
+<link rel="modulepreload" href="alt/js/room-switch.js">
+<link rel="modulepreload" href="alt/js/theatre.js">
+<link rel="modulepreload" href="alt/js/song.js">
 <script type="module" src="alt/js/main.js"></script>
 </head>
 <body data-at="loading">
-<script src="js/sunlight.js"></script>
 <main>
   <h1 class="unseen">The Great Shooter</h1>
   <canvas class="view" aria-hidden="true"></canvas>
@@ -49,7 +109,11 @@
 </main>
 <dialog class="big-ring" aria-label="Go to"></dialog>
 <dialog class="viewer" aria-label="Photograph"></dialog>
-<div class="opening" role="status" aria-label="The Great Shooter is loading"><i class="opening__sheen"></i></div>
+<div class="opening" role="status" aria-label="The Great Shooter is loading"><div class="lens" aria-hidden="true">
+  <svg viewBox="-120 -120 240 240"><circle class="lens__rim" r="118"/><circle class="lens__come" r="118" pathLength="1" transform="rotate(-90)"/><path class="lens__mark" d="M0-88-4-81H4Z"/></svg>
+  <svg class="lens__scale" viewBox="-120 -120 240 240"><circle class="lens__ticks" r="92" pathLength="360" transform="rotate(-90.2)"/><circle class="lens__grip" r="73" pathLength="360"/><text y="-99" transform="rotate(0)">0.5</text><text y="-99" transform="rotate(40)">0.7</text><text y="-99" transform="rotate(80)">1</text><text y="-99" transform="rotate(120)">1.5</text><text y="-99" transform="rotate(160)">3</text><text y="-99" transform="rotate(200)">10</text><text y="-99" transform="rotate(240)">∞</text></svg>
+  <i class="lens__glass"><i class="lens__light" style="--x:20%;--y:60%;--wide:0.7"></i><i class="lens__light" style="--x:31%;--y:53%;--wide:0.5"></i><i class="lens__light" style="--x:41%;--y:61%;--wide:0.95"></i><i class="lens__light" style="--x:52%;--y:52%;--wide:0.6"></i><i class="lens__light" style="--x:63%;--y:58%;--wide:0.8"></i><i class="lens__light" style="--x:72%;--y:48%;--wide:0.45"></i><i class="lens__light" style="--x:80%;--y:55%;--wide:0.62"></i><i class="lens__shine"></i></i>
+</div></div>
 <canvas class="film-source" aria-hidden="true"></canvas>
 <p class="no-view" hidden>This browser cannot draw the 3D site. <a href="index.html">See the photographs in 2D</a></p>
 <noscript><p class="no-view">The 3D site needs JavaScript. <a href="index.html">See the photographs in 2D</a></p></noscript>

@@ -1,13 +1,81 @@
 # Handoff: The Great Shooter
 
-Last updated 2026-12-20.
+Last updated 2026-12-22.
 
-- **2D site:** the pages in the root folder. Finished for now: cinema, gallery console, Orange scale, recorded sounds, one calm piece of music per series.
+- **2D site:** the pages in the root folder. Finished for now: cinema, gallery console, Orange scale, our own sound for every gallery.
 - **Treasure hunt (2D):** `js/fireflies.js`. Fireflies lead to what is hidden, without words; finds light holes in the film edge. The console waits as a closed drawer under the film (`js/gallery-console.js`).
-- **3D site:** `alt/index.html`, one journey in WebGL2 without a library: the camera, the lake with all 86 photographs, the cinema. `?at=lake|house|cinema` and `&light=daybreak|noon|waterfront|night` open a place directly. The other pages in `alt/` only lead there from their old addresses. Its cinema plays `alt/sounds/jazz.mp3` (CC0, Alex McCulloch, OpenGameArt).
+- **3D site:** `alt/index.html`, one journey in WebGL2 without a library: the camera, the lake with all 86 photographs, the cinema. `?at=lake|house|cinema` and `&light=daybreak|noon|waterfront|night` open a place directly. The other pages in `alt/` only lead there from their old addresses. Its cinema plays the same piece of music per gallery as the 2D cinema (`alt/js/song.js`).
 - **The camera (3D start page):** the door between 2D and 3D. It turns all the way round; the screen on its back leads to the lake, the lens leads to the 2D site, the sun at the top right switches between both (`js/sun-switch.js`).
 - **Its mechanics:** the ring round the lens turns with the sun and can be taken anywhere (`alt/js/studio.js`, `stepAngle` in `main.js`). The shutter is drawn by a shader, ten curved blades on pins (`IRIS` in `shaders.js`, timing in `lens.js`). The number of photographs stands on two rolling drums, at the back and in the front window, on narrow pages in the small window (`counter.js`).
 - **The room behind it:** darkroom or photo studio; the visitor swaps them with one icon without words (`room-switch.js`) in the round window at the front of the camera (`PORT` in `studio.js`), and the choice is remembered. After a change of a room's shapes or lamps its stored light must be calculated again with `bake.mjs`.
 - **The 3D button** steps aside while the film menu is open and at the footer.
 - **Branch:** `main` is the live site and holds everything (since 2026-12-20); a push to it goes live by itself on Vercel. `rain-controls` is the working branch; a push to it gives a Preview. `.vercelignore` keeps `previews/` and this note off the site.
-- **Sounds:** `assets/sounds/`. Free recordings (CC0, OpenGameArt) and, for Night, our own sand under a CC0 wind.
+- **Sounds:** `assets/sounds/<gallery>-piece.m4a` (music, both cinemas and the Music knob) and `<gallery>-place.m4a` (gallery pages and the lake), all made by us and wired through `js/pieces.js`. No found music is left. Their source is `../sound-candidates/tools/gallery-sounds.mjs`. Files in `assets/` are cached for a year, so a changed sound needs a new file name.
+
+## The critique plan (approved and built 2026-12-22, committed 2026-12-23, not live)
+
+The critique: https://claude.ai/artifact/QcNAYDqQztEezYzWGmoYUJ. Three steps, all on `rain-controls`, committed 2026-12-23 after his review, not pushed:
+
+1. **Faster loading: built 2026-12-22.** See below.
+2. **Smooth on slow internet and weak devices: built 2026-12-22.** See "How the site adapts".
+3. **Sleeker design: built 2026-12-22.** See "What the design step changed".
+
+### What the design step changed
+- Lake: on wide screens the photographs stand further left (`main.js`), so the cinema is in clear view. The names on the sun path are plain text on a soft shade, no pills.
+- 3D cinema: channelled seats with a rolled top, and round-windowed reels on a copper projector (`house.js`, `tube()` in `shapes.js`). The projector has no mute button of its own any more (removed 22 December): it runs softly under the music by itself, and the main sound button turns everything off.
+- Home: the walk is 684svh long, and the first words come at `EARLY = 0.36` (`home-walk.js`).
+- Control names are 12px in sentence case. The film edge says "Menu". The logo and the cinema's close button have a 44px press area on touch screens. The film arrows already had one; the critique was wrong there.
+- **Animation timings:** 160, 280 and 480 ms from the design system, plus `--duration-long` 640 ms (a large thing that travels) and `--duration-scene` 960 ms (a scene that changes). They are set in `css/style.css` and again in `alt/journey.css`, because the 3D page does not load `style.css`. Scripts carry the same numbers. Two pairs must match: `CLOSES` in `js/cinema.js` with the curtain in `css/cinema.css`, and the wait in `js/games.js` with `unlock` in `css/gallery-effects.css`. Loops (reels, light sweep) and the opening flash keep their own times.
+
+### Still open
+- Not tried on a real phone or on the live website. Weak devices were imitated on the Mac; the heaviest desktop case (3D cinema) held about 26 frames per second there, the rest about 30.
+- No longer used by any page: `alt/photos/*.jpg` (9.1 MB) and `alt/moon.png`. Delete only when Abubakar says so.
+- `?bench` and `journey.cost/bench/room/inHall` are measuring aids and can stay or go.
+
+### How the 3D site loads now
+- The page preloads its modules, the shaders compile side by side (`gl.js`), and the camera shows before the lake is prepared. The thin ring in the opening shutter follows `--loaded`.
+- At the lake each photograph comes small first (`assets/thumbs/`), then sharp (`fetchSharp` in `main.js`), nearest first.
+- `alt/js/later.js` holds what can wait: posters, dial pictures and the moon start only after `nowCalm()`. If they stay empty, check that `nowCalm()` is reached.
+- Function names in `main.js` must be unique: a second one with the same name silently replaces the first.
+
+### How the site adapts
+Two separate questions, never mixed: how fast is the line, and how strong is the device.
+- **The line, `js/line.js`:** `slowLine()` is true below 2.4 megabits a second, measured from the page's own files (kept for the visit in sessionStorage), or when the browser asks to save data. Then: the lighter copy of every wide photograph, one sharp photograph at a time and only the nearest three stops at the lake, lighter copies in the viewer and further down the 2D pages.
+- **The device, `alt/js/pace.js`:** measures what each picture costs the graphics chip. A weak device steps down a ladder: fewer pixels, then lighter effects, then a steady 30 frames per second. Motion runs on the clock, so its speed never changes. The lake and the cinema have their own ladders. A display that only does 30 (a phone saving power) is recognised and keeps full sharpness. `journey.pace` in the console shows the level.
+- **The 3D cinema** has its own lighter light program (`HALL_SOLID` in `shaders.js`), for less work; a comparison with the full program showed no difference beyond what two runs of the same code show.
+- The 2D pages held 60 frames per second even with four times the drawing, so they need no ladder.
+
+Measured on this Mac, desktop 1440x900 at double sharpness, before and now: cinema 43 and 60 frames per second, lake 53 and 60. With three times the drawing (an imitated weak device): cinema 19 and 25, phone-size cinema an uneven 43 and a steady 30. The slow-line lake loads 2.4 MB before and 1.5 MB now in its first 20 seconds.
+
+### Lighter pictures
+- `alt/photos/<name>.webp` (3D) and `assets/photos/middle/<name>.webp` (2D pages, viewer) are 1200 px wide for portraits, 1600 for landscapes, WebP quality 0.84, Display P3 kept. The original JPEGs in `assets/photos/` are untouched. A new photograph needs both copies.
+- No longer used by the pages: `alt/photos/*.jpg` and `alt/moon.png`.
+- `vercel.json` lets browsers keep `assets/`, `alt/photos/` and `alt/sounds/` for a year, so a changed file there needs a new name. `alt/rooms/` and `alt/dial/` are left out because their files are remade under the same names.
+
+### Measured on a slow line (1.6 Mbps), 1440x900, middle of three runs
+| | Before | Now |
+|---|---|---|
+| Camera ready | 5.8 s | 4.9 s |
+| Lake ready | 4.6 s | 3.7 s |
+| First three photographs up | 13.5 s | 8.1 s |
+
+Not tested on a real phone or on the live site.
+
+## Review of 23 December 2026
+
+He reviewed the build: "Everything is okay", and asked for a commit. Two last changes, made before it:
+- **Loading animation.** He loves it, but it still had traces of the egg. In the lens, the one solid glow is now a row of seven far lights that go from soft rings to points (`.lens__light` in `alt/journey.css`, places set in `alt/index.html`). In the 2D to 3D switch, the sun has no white disc any more: a small bright point with fine star rays (`WHITE` and `paintStar` in `js/sunlight.js`). Rule: light is points, rings and rays, never one solid ball.
+- **Button words.** The second state of the full resolution button now says "View in optimized resolution".
+- Filmed on the Mac: opening on desktop, phone size and reduced motion; the switch from the 2D home page on desktop.
+
+## Review rounds of 22 December 2026 (reviewed and accepted 23 December)
+
+First round, done: the 2D to 3D sunrise without the egg, new table wood, a sharp camera, "View in full resolution" in the 2D footers (`js/full-resolution.js`), the projector's mute button removed.
+
+Second round:
+- **Sounds.** He loves the new family. Water Front has a little fewer paddle strokes (7 instead of 9 in the music, 10 instead of 13 outdoors; he said "a little and not too much"). Daybreak is new and he has not heard it yet. All four are in both cinemas, the gallery pages and the lake. The old recordings, `js/cinema-music.js` and `alt/sounds/jazz.mp3` are deleted (still in git).
+- **Cinema windows.** He turned down all three ideas (film strip, windows onto other lakes, turning name boards): too much. Now one simple design: a tall framed window on each side of the door with one whole photograph, and the gallery's name with an arrow below (`fronts.js`: `photoSheet`, `nameStrip`; `paneCards` in `main.js`; `POSTERS` holds the four photographs). A press goes to that gallery. The small noon awnings over the windows were taken away and the rope posts moved in, so nothing covers a photograph.
+- **Opening.** Option A, livelier: a lens focus ring turns and pulls the camera into focus (`alt/js/opening.js`, `.lens` in `alt/index.html`, `alt/journey.css`). No shutter blades, he dislikes those. With reduced motion it only fades.
+- `alt/js/ideas.js` and the `?windows=` and `?opening=` links are gone.
+- Checked in the browser on the Mac: windows in all four lights and at 390, 375 and 360 wide, pressing a window, opening on desktop, phone and reduced motion, sound on and off on the gallery pages and at the lake. Not checked: a real phone, the live website, the photographs in the windows' reflection in the water.
+- Not answered: pushing to `rain-controls`, access to the `sound-candidates` folder, deleting the unused `alt/photos/*.jpg`.

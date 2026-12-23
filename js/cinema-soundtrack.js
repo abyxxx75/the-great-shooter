@@ -1,12 +1,11 @@
-/* The cinema's sound: the record of the series and the projector, on one volume. The projector can be silenced alone. */
-import { makeMusic } from './cinema-music.js';
+/* The cinema's sound: the record of the series and, softly under it, the projector. Both follow one volume. */
 import { createCinemaSound } from './cinema-sound.js';
-import { loudness, sound } from './sound.js';
+import { fetchPiece } from './pieces.js';
+import { loudness, sound, underMusic } from './sound.js';
 
 const MUSIC = 2; // the knob all the way up
 
-/** `quietly` is the button beside the projector (js/machine-switch.js). */
-export function createSoundtrack(quietly) {
+export function createSoundtrack() {
   let music = 0;
   let series = null;
   let parts = null;
@@ -20,13 +19,13 @@ export function createSoundtrack(quietly) {
     const volume = audio.createGain();
     volume.gain.value = 0;
     volume.connect(out);
-    parts = { audio, volume, machine: createCinemaSound(audio, volume, series, quietly.through(audio, volume)) };
+    parts = { audio, volume, machine: createCinemaSound(audio, volume, series, underMusic(audio, volume)) };
     update();
   });
   return {
     setMusic(value) { music = value; update(); },
-    /** Played through out of hearing as soon as the series is known, so it is ready at the first click. */
-    setSeries(next) { series = next; makeMusic(next); update(); },
+    /** Fetched as soon as the series is known, so it is ready at the first click. */
+    setSeries(next) { series = next; fetchPiece(next, 'piece'); update(); },
     run(speed, moving) { parts?.machine.run(speed, moving); },
   };
 }

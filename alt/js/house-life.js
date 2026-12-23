@@ -2,11 +2,11 @@
    Places are counted from the middle of its door, on the floor: x to the right, y up, z towards you. */
 import { M, add, clamp, cross, ease, mix, normal, smooth, sub, times } from './gl.js';
 import { PLACES } from './light.js';
+import { nameStrip } from './fronts.js';
 import { Mesh, makeLuck, roundRect } from './shapes.js';
 import * as S from './shaders.js';
 
 const BRASS = [0.95, 0.66, 0.34], BLACK = [0.035, 0.018, 0.01], ENAMEL = [0.62, 0.15, 0.008], CREAM = [0.74, 0.62, 0.44];
-export const PLATE = { w: 2.6, h: 0.56, y: 0.51, z: 0.64 }; // the lit names under the two photographs
 const LEAF = { w: 0.95, h: 2.84, z: 0.56 };
 /* What each light does: the colour of the neon and of the tower, how strongly the bulbs run. */
 const MOODS = {
@@ -15,7 +15,7 @@ const MOODS = {
   waterfront: { neon: [0.22, 1.15, 1.0], tower: [0.12, 0.72, 0.64], run: 0.6 },
   night: { neon: [3.4, 0.8, 0.07], tower: [1.75, 0.72, 0.18], run: 1 },
 };
-const upright = M.turnX(-Math.PI / 2), facing = M.turnX(Math.PI / 2);
+const upright = M.turnX(-Math.PI / 2);
 
 /** A sign with lit letters: black means ivory, red means orange. */
 function write(w, h, draw) { const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = canvas.getContext('2d'); c.textAlign = 'center'; c.textBaseline = 'middle'; draw(c, w, h); return canvas; }
@@ -88,8 +88,8 @@ export function createHouseLife(engine, where) {
     for (let i = 0; i + 1 < line.length; i++) { const [y0, z0] = line[i], [y1, z1] = line[i + 1]; m.quad([-1.2, y1, z1], [1.2, y1, z1], [1.2, y0, z0], [-1.2, y0, z0]); }
     for (const s of [-1, 1]) {
       const posts = [[1.2, 0.2], [2.9, 0.2], [4.15, -0.26]];
-      m.as('metal', BRASS); for (const [z, y] of posts) m.at(M.all(M.move(s * 1.55, y, z), upright), (k) => k.lathe([[0, 1], [0.045, 0.98], [0.06, 0.93], [0.045, 0.88], [0.028, 0.86], [0.028, 0.06], [0.16, 0.03], [0.17, 0]], { around: 20, soft: true }));
-      m.as('plaster', [0.4, 0.06, 0.02]); for (let i = 0; i < 2; i++) { const [z0, y0] = posts[i], [z1, y1] = posts[i + 1], rope = Array.from({ length: 13 }, (_, k) => { const t = k / 12; return [s * 1.55, mix(y0, y1, t) + 0.86 - Math.sin(t * Math.PI) * 0.24, mix(z0, z1, t)]; }); m.tube(rope, rope.map(() => 0.032), 8); }
+      m.as('metal', BRASS); for (const [z, y] of posts) m.at(M.all(M.move(s * 1.4, y, z), upright), (k) => k.lathe([[0, 1], [0.045, 0.98], [0.06, 0.93], [0.045, 0.88], [0.028, 0.86], [0.028, 0.06], [0.16, 0.03], [0.17, 0]], { around: 20, soft: true }));
+      m.as('plaster', [0.4, 0.06, 0.02]); for (let i = 0; i < 2; i++) { const [z0, y0] = posts[i], [z1, y1] = posts[i + 1], rope = Array.from({ length: 13 }, (_, k) => { const t = k / 12; return [s * 1.4, mix(y0, y1, t) + 0.86 - Math.sin(t * Math.PI) * 0.24, mix(z0, z1, t)]; }); m.tube(rope, rope.map(() => 0.032), 8); }
     }
     // two searchlights on the roof
     for (const s of [-1, 1]) m.at(M.move(s * 4.9, 5.98, -1.6), (k) => { k.as('black', BLACK).box(0.5, 0.16, 0.5, 0.03); k.as('metal', BRASS); for (const q of [-1, 1]) k.at(M.move(q * 0.34, 0.1, 0), (j) => j.box(0.05, 0.6, 0.12, 0.01)); });
@@ -97,7 +97,7 @@ export function createHouseLife(engine, where) {
     palm(m, [-8.6, -0.7, 0.9], 6.4, 31); palm(m, [8.5, -0.7, 0.4], 5.7, 87); palm(m, [-7.4, -0.5, -2.2], 7.6, 12);
     for (const s of [-1, 1]) { pot(m, s * 5.5, 0.1, 1.5, 9 + s, 1.12); pot(m, s * 6.15, -0.1, 2.3, 15 + s, 0.78); }
     for (const s of [-1, 1]) { m.as('wood', [0.2, 0.13, 0.085]).tube([[s * 6.9, -1.4, 3.1], [s * 6.9, 1, 3.1], [s * 6.9, 3.42, 3.1]], [0.075, 0.065, 0.055], 10); }
-    // leaves that climb round the posters and over the canopy
+    // leaves that climb beside the windows and over the canopy
     const luck = makeLuck(63);
     for (const s of [-1, 1]) for (let i = 0; i < 260; i++) { const t = luck.next(), x = s * mix(6.15, 2.4, t ** 1.6), y = (t < 0.5 ? mix(0.8, 3.9, luck.next()) : 3.98) + luck.between(-0.07, 0.16), z = t < 0.5 ? 0.36 - Math.max(0, Math.abs(x) - 4) ** 2 * 0.12 + luck.between(0, 0.1) : 1 + Math.sqrt(Math.max(0, 1 - Math.max(0, Math.abs(x) - 3.1) ** 2 / 3)) * 2.04 + luck.between(-0.15, 0.06); if (t < 0.5 && Math.abs(x) < 4.95) continue; if (Math.abs(x) > 4.75 && t >= 0.5) continue; const a = luck.next() * 6.28, r = luck.between(0.09, 0.17), tone = luck.between(0.7, 1.3); m.as('plaster', [0.06 * tone, 0.12 * tone, 0.03 * tone]); const p = [x, y, z + 0.05]; blade(m, add(p, [Math.cos(a) * r, Math.sin(a) * r, 0.03]), add(p, [Math.cos(a + 2.2) * r, Math.sin(a + 2.2) * r, 0]), add(p, [Math.cos(a + 4) * r, Math.sin(a + 4) * r, 0.05])); }
   });
@@ -122,7 +122,7 @@ export function createHouseLife(engine, where) {
     for (const k of [1, -1]) { m.sheet(many * 2, 6, (c, r) => { const t = r / 6, x = (c / (many * 2) - 0.5) * w, q = 0.12 * Math.sin(t * Math.PI); return [[x, -t * 0.72 + q * 0.5, t], [0, k * 0.81, k * 0.58], (c / (many * 2)) * many, t]; }, k < 0); m.sheet(many * 8, 2, (c, r) => { const x = (c / (many * 8) - 0.5) * w; return [[x, -0.72 - (r / 2) * (0.12 + 0.07 * Math.abs(Math.sin((c / 8) * Math.PI))), 1 + k * 0.002], [0, 0, k], (c / (many * 8)) * many, 1]; }, k < 0); }
     m.as('metal', BRASS).tube([[-w / 2, -0.72, 1], [w / 2, -0.72, 1]], [0.022, 0.022], 6);
   });
-  const shades = [{ part: awning(2.5, 9), at: [-3.55, 3.34, 0.5], size: [1, 0.62, 0.95] }, { part: awning(2.5, 9), at: [3.55, 3.34, 0.5], size: [1, 0.62, 0.95] }, { part: awning(6.9, 23), at: [0, 3.94, 2.6], size: [1, 0.9, 1.5] }];
+  const shades = [{ part: awning(6.9, 23), at: [0, 3.94, 2.6], size: [1, 0.9, 1.5] }];
   const umbrella = [CREAM, CREAM].map((tone) => solid((m) => {
     const ribs = 8, r = 0.78, high = (q) => 0.4 * Math.sqrt(Math.max(0, 1 - (q * 0.86) ** 2)) - 0.2;
     for (const k of [1, -1]) m.as('cloth', tone).sheet(ribs * 6, 8, (c, j) => { const a = (c / (ribs * 6)) * Math.PI * 2, q = j / 8, dent = 1 - 0.07 * q * q * Math.abs(Math.sin((a * ribs) / 2)); return [[Math.cos(a) * r * q * dent, high(q) + k * 0.003, Math.sin(a) * r * q * dent], normal([Math.cos(a) * q * 0.9 * k, k, Math.sin(a) * q * 0.9 * k]), (c / (ribs * 6)) * 4 + 0.001, q]; }, k > 0);
@@ -148,8 +148,7 @@ export function createHouseLife(engine, where) {
     for (let i = 0; i < 4; i++) m.at(M.turnY((i * Math.PI) / 2), (q) => { q.at(M.move(0.87, 0.12, 0), (k) => k.box(0.08, LEAF.h - 0.16, 0.05, 0.01)); for (const [y, h] of [[0.12, 0.3], [LEAF.h - 0.12, 0.08]]) q.at(M.move(0.46, y, 0), (k) => k.box(0.84, h, 0.046, 0.01)); for (const x of [0.16, 0.76]) q.at(M.move(x, 1.16, 0), (k) => k.box(0.05, 0.07, 0.2, 0.01)); });
   });
   const bars = solid((m) => { for (let i = 0; i < 4; i++) m.at(M.turnY((i * Math.PI) / 2), (q) => { for (const k of [-1, 1]) q.as('lamp', GLOW).tube([[0.12, 1.195, k * 0.1], [0.8, 1.195, k * 0.1]], [0.026, 0.026], 10); }); });
-  const plate = solid((m) => { m.as('metal', BRASS).at(facing, (k) => k.slab(roundRect(PLATE.w, PLATE.h, 0.12, 8), [[0, 0.02], [0.02, 0], [0.09, 0], [0.11, 0.015]])); face(m.as('logo', BLACK), PLATE.w - 0.1, PLATE.h - 0.1, 0.113); });
-  const plateBack = solid((m) => m.as('black', BLACK).at(facing, (k) => k.slab(roundRect(PLATE.w - 0.1, PLATE.h - 0.1, 0.08, 8), [[0.1, 0], [0.112, 0]])));
+  const names = [-1, 1].map((side) => solid((m) => nameStrip(m, side)));
 
   /* ---------- from moment to moment ---------- */
   const weigh = (angle) => Object.fromEntries(PLACES.map((one) => [one.id, smooth(42, 8, Math.abs(angle - one.angle))]));
@@ -195,7 +194,7 @@ export function createHouseLife(engine, where) {
       put(foyer, M.move(0, 0.1 + LEAF.h / 2, 0.5), { lamps: (1.15 + state.open * 0.5) * bright }); P.set(dim);
       { const at = M.move(0, 0, DRUM.z), turned = M.by(at, M.turnY(state.turn)); put(drum, at); put(wings, turned); put(bars, turned, lit); P.set(dim); }
       // the names under the photographs
-      [0, 1].forEach((i) => { const s = i ? 1 : -1, at = M.move(s * 3.55, PLATE.y, PLATE.z - state.plates[i] * 0.05); put(plateBack, at); put(plate, at, { logo: i ? texts.right : texts.left, lamps: 0.75 + state.plates[i] * 1.1 }); });
+      names.forEach((name, i) => put(name, M.one(), { logo: i ? texts.right : texts.left, lamps: 0.75 + state.plates[i] * 1.1 }));
       P.set({ lamps: light_.lamps });
       // Noon: the awnings come out. Rain: umbrellas dry on the step. Daybreak: birds over the roof.
       if (state.shade > 0.02) shades.forEach(({ part, at, size }, i) => { const out = ease(clamp(state.shade * 1.3 - i * 0.1)), flap = state.calm ? 0 : Math.sin(time * 1.3 + i) * 0.015; put(part, M.all(M.move(...at), M.size(size[0], size[1] * mix(0.2, 1, out), size[2] * Math.max(0.02, out)), M.turnX(flap)), { stretch: [1, 1.2, 1] }); });

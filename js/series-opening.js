@@ -2,7 +2,12 @@
    the real photograph shows in its own colours. It follows the pointer or a finger, and roams by itself until then.
    A click takes the next picture: the shutter closes, and the grains fly across to become it. Scrolling opens the
    lens until the photograph fills the screen. */
+import { keepFitted, sharpest } from './full-resolution.js';
 import { clamp, createGrains } from './grains.js';
+import { lightenPhotographs, widePhotograph } from './photographs.js';
+
+lightenPhotographs(); // the line may be known from the page before this one
+addEventListener('load', () => lightenPhotographs());
 
 // The photographs of each series, and how far down each the screen looks. `light` is the colour of its grains.
 const SERIES = {
@@ -91,7 +96,7 @@ export function createSeriesOpening(hero, name) {
       shot.grains = grains.picture(small.src);
       return shot.grains.loaded;
     }),
-    decoded(`assets/photos/${shot.file}.jpg`),
+    decoded(widePhotograph(shot.file)),
   ]));
   const frames = document.createElement('div');
   frames.className = 'series__shots';
@@ -138,7 +143,8 @@ export function createSeriesOpening(hero, name) {
     index = closing;
     closing = null;
     turn = 0;
-    image.src = `assets/photos/${shots[index].file}.jpg`;
+    image.removeAttribute('srcset'); // from here on the shutter chooses the picture
+    image.src = widePhotograph(shots[index].file);
     label();
     load(shots[(index + 1) % shots.length]).catch(() => {});
   }
@@ -211,16 +217,16 @@ export function createSeriesOpening(hero, name) {
   for (const type of ['pointerleave', 'pointercancel']) hero.addEventListener(type, leave);
   hero.addEventListener('click', (event) => { if (!event.target.closest('a, button')) take((index + 1) % shots.length, true); });
   document.addEventListener('visibilitychange', update);
-  new ResizeObserver(() => {
+  keepFitted(hero, () => {
     const first = !size.width;
     size.width = hero.clientWidth;
     size.height = hero.clientHeight;
-    size.density = Math.min(1.5, devicePixelRatio || 1);
+    size.density = sharpest(1.5);
     size.grain = clamp(Math.sqrt((size.width * size.height) / 84000), 2.6, 6);
     if (first) Object.assign(lens, { x: size.width / 2, y: size.height * 0.42 });
     grains.resize(size);
     update();
-  }).observe(hero);
+  });
   new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; update(); }).observe(hero);
   label();
   // Only the picture after this one is fetched ahead of time.

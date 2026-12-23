@@ -2,12 +2,13 @@
    and laid over the lake. It answers where its names and its button are, so that hands, keys and screen readers find them. */
 import { M, clamp, ease, makeView, mix } from './gl.js';
 import { lightAt } from './light.js';
+import { laterPicture } from './later.js';
 import { Mesh } from './shapes.js';
 import * as S from './shaders.js';
 
 const CHROME = [0.93, 0.84, 0.72], BLACK = [0.02, 0.015, 0.012], ENAMEL = [0.5, 0.115, 0.004];
 const TILT = -14, REACH = 1.46, GLASS = 0.7; // degrees the top leans away, how far it goes from its middle, how large the button is
-const PICTURES = { daybreak: 'photos/daybreak-10.jpg', noon: 'photos/noon-33.jpg', waterfront: 'photos/waterfront-01.jpg', night: 'photos/night-06.jpg', cinema: 'dial/cinema.jpg', start: 'dial/start.jpg' };
+const PICTURES = { daybreak: 'photos/daybreak-10.webp', noon: 'photos/noon-33.webp', waterfront: 'photos/waterfront-01.webp', night: 'photos/night-06.webp', cinema: 'dial/cinema.jpg', start: 'dial/start.jpg' };
 const rad = Math.PI / 180;
 
 /** Six names, cut into a ring: red the names, green the fine scale, blue the marks of paint. */
@@ -42,7 +43,7 @@ export function createDialLooks(engine, cloth, solid, stops) {
   const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
   const stage = engine.target({ samples, depth: true, format: gl.RGBA16F }), flat = engine.target({ format: gl.RGBA16F });
   const go = engine.picture(null);
-  const photos = stops.map(({ id }) => { const picture = engine.picture(null), image = new Image(); image.src = `alt/${PICTURES[id]}`; image.decode().then(() => { picture.fill(image); picture.ratio = image.width / image.height; }).catch(() => {}); return Object.assign(picture, { ratio: 0.75 }); });
+  const photos = stops.map(({ id }) => { const picture = engine.picture(null), asked = laterPicture(`alt/${PICTURES[id]}`); asked.then((image) => { picture.fill(image); picture.ratio = image.width / image.height; }).catch(() => {}); return Object.assign(picture, { ratio: 0.75 }); });
   document.fonts.load('700 118px Satoshi').catch(() => {}).then(() => go.fill(drawGo()));
   let look = null;
   const here = () => (look ??= make());

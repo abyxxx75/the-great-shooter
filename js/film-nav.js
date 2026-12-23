@@ -33,7 +33,7 @@ import { createSunSwitch } from './sun-switch.js';
   const menu = document.createElement('div');
   menu.className = 'film-menu';
   menu.innerHTML = `
-    <button class="film-menu__edge" type="button" aria-label="Menu" aria-expanded="false" aria-controls="filmMenu"></button>
+    <button class="film-menu__edge" type="button" aria-label="Menu" aria-expanded="false" aria-controls="filmMenu"><span class="film-menu__word">Menu</span></button>
     <div class="film-menu__shade"></div>
     <nav class="film-menu__film" id="filmMenu" aria-label="Main navigation" inert>
       <canvas class="film-menu__reel" aria-hidden="true"></canvas>
@@ -97,7 +97,7 @@ import { createSunSwitch } from './sun-switch.js';
     links.forEach(link => {
       const image = link.querySelector('img');
       const full = new Image();
-      full.src = image.getAttribute('src').replace('thumbs', 'photos');
+      full.src = image.getAttribute('src').replace('thumbs', 'photos/middle').replace('.jpg', '.webp');
       full.decode().then(() => { image.src = full.src; }, () => {});
     });
   }

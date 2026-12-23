@@ -1,7 +1,6 @@
-/* What you can hold in the cinema: the film, the console and the music of the 2D site, for the hall in house.js. */
+/* What you can hold in the cinema: the film, the console and the sound of the 2D site, for the hall in house.js. */
 import { createScreen, holdOf, STOPS } from '../../js/cinema-screen.js';
 import { createKnob, createLever, createVolume } from '../../js/console.js';
-import { createMachineSwitch } from '../../js/machine-switch.js';
 import { REELS } from '../../js/reels.js';
 import { sound } from '../../js/sound.js';
 import { createSong } from './song.js';
@@ -15,8 +14,7 @@ export function createTheatre({ desk, canvas, still }) {
   const colour = (text) => text.split(' ').map((v) => Math.max(0.03, (Number(v) / 255) ** 2.2));
   let light = state.light;
   const screen = createScreen(canvas, { onPhoto: (photo) => { if (photo.light) light = colour(photo.light); } });
-  const machineSwitch = createMachineSwitch();
-  const song = createSong(machineSwitch);
+  const song = createSong();
   let inside = false;
   let volume = 0.6;
 
@@ -40,6 +38,7 @@ export function createTheatre({ desk, canvas, still }) {
     if (id === showing) return;
     const first = !showing;
     showing = id;
+    song.choose(id);
     tins.forEach(({ id: other, tin }) => tin.setAttribute('aria-pressed', String(other === id)));
     wants = { open: 0, house: 0.5, lit: 0 };
     if (!first && !still()) await wait(900);
@@ -53,9 +52,6 @@ export function createTheatre({ desk, canvas, still }) {
     get series() { return showing; },
     leave() { inside = false; showing = null; song.leave(); },
     song,
-    machineSwitch: machineSwitch.element,
-    /** Runs everywhere, so that the song can fade out after you have left. */
-    hum(seconds) { song.step(seconds); },
     turn: (way) => screen.turn(way),
     pause() { speed.set(speed.value() > STOPS ? 0 : PACE); },
     step(seconds) {

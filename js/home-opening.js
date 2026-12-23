@@ -1,7 +1,9 @@
 /* The home page opening: four collections, each one photograph made of glowing grains. The grains drift, part for
    the pointer, and fly across to become the next photograph. It changes slowly by itself until somebody touches it.
    Reduced motion gets the same grains, standing still. */
+import { keepFitted, sharpest } from './full-resolution.js';
 import { clamp, createGrains } from './grains.js';
+import { widePhotograph } from './photographs.js';
 
 const COLLECTIONS = [
   { id: 'daybreak', name: 'Daybreak' },
@@ -115,7 +117,7 @@ function label() {
   title.textContent = name;
   title.href = `${id}.html`;
   stops.forEach((stop, i) => stop.toggleAttribute('aria-current', i === index));
-  if (photograph) photograph.src = `assets/photos/${set.files[index]}.jpg`;
+  if (photograph) photograph.src = widePhotograph(set.files[index]);
 }
 function show(next) {
   if (next === index) return;
@@ -208,15 +210,15 @@ stops.forEach((stop, i) => stop.addEventListener('click', () => choose(i)));
 reduced.addEventListener('change', update);
 document.addEventListener('visibilitychange', update);
 
-new ResizeObserver(() => {
+keepFitted(stage, () => {
   size.width = stage.clientWidth;
   size.height = stage.clientHeight;
-  size.density = Math.min(SHARPNESS, devicePixelRatio || 1);
+  size.density = sharpest(SHARPNESS);
   size.grain = clamp(Math.sqrt((size.width * size.height) / 84000), 2.6, 6);
   set = size.width > size.height ? WIDE : TALL;
   grains?.resize(size);
   if (photograph) label();
   update();
-}).observe(stage);
+});
 new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; update(); }).observe(stage);
 label();

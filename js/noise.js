@@ -67,13 +67,3 @@ export function playLoop(audio, out, buffer, filters = []) {
   source.start(0, Math.random() * buffer.duration);
   return { source, filters: chain, gain };
 }
-
-/** Lets a value drift up and down by `depth`, once in `period` seconds. */
-export function sway(audio, param, period, depth) {
-  const wave = audio.createOscillator();
-  const amount = audio.createGain();
-  wave.frequency.value = 1 / period;
-  amount.gain.value = depth;
-  wave.connect(amount).connect(param);
-  wave.start();
-}

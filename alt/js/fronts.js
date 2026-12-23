@@ -1,5 +1,5 @@
-/* The outside of the picture house: a rounded ivory house of the 1930s with a tower of lit glass. Two frames hang beside
-   the door: on the left the gallery before the one you are in, on the right the one after it. */
+/* The outside of the picture house: a rounded ivory house of the 1930s with a tower of lit glass. Two windows stand
+   beside the door: on the left the gallery before the one you are in, on the right the one after it. */
 import { M, mix } from './gl.js';
 import { HOUSE } from './house.js';
 import { Mesh, roundRect } from './shapes.js';
@@ -8,8 +8,6 @@ const BRASS = [0.95, 0.66, 0.34];
 const BLACK = [0.035, 0.018, 0.01];
 const GLOW = [3, 1.46, 0.46];
 const LIT = [1.5, 0.66, 0.19];
-export const POSTER = { w: 1.8, h: 2.4 };
-
 
 const tools = (mesh) => ({
   block: (x, y, z, w, h, d, bevel = 0.03) => mesh.at(M.move(x, y, z), (m) => m.box(w, h, d, bevel)),
@@ -30,14 +28,42 @@ function panels(mesh, { z, wide, tall, gap, y = 0.12 }) {
   }
   mesh.as('metal', BRASS); block(0, y + tall - 0.04, z + 0.06, gap, 0.1, 0.12, 0.012);
 }
-/** A frame for a photograph, with its own small lamp. */
-function frame(mesh, x, y, z) {
-  const { block } = tools(mesh);
-  mesh.as('black', BLACK); block(x, y - POSTER.h / 2 - 0.14, z - 0.06, POSTER.w + 0.28, POSTER.h + 0.28, 0.12, 0.03);
+/* One window on each side of the door, built into the wall and going round its corner with it. The photograph fills it, whole;
+   the name of the gallery stands under it, in the same frame. */
+const PANE = { from: 2.64, wide: 1.95, foot: 0.26, name: 0.42, tall: 2.6, corner: 3.8, round: 2.7, wall: 0.3 };
+const COLUMNS = 14;
+/** A place on the wall, `s` along it from the inner edge of the window and `out` in front of it: [x, z, the way it faces]. */
+function onWall(side, s, out) {
+  const past = PANE.from + s - PANE.corner, turn = Math.max(0, past) / PANE.round, r = PANE.round + out;
+  return past <= 0 ? [side * (PANE.from + s), PANE.wall + out, 0] : [side * (PANE.corner + Math.sin(turn) * r), PANE.wall - PANE.round + Math.cos(turn) * r, side * turn];
+}
+/** A sheet that follows the wall, read from left to right. */
+function along(side, y, high, out, from = 0, to = PANE.wide) {
+  return (c, r) => { const t = c / COLUMNS, [x, z, turn] = onWall(side, side > 0 ? mix(from, to, t) : mix(to, from, t), out); return [[x, y + r * high, z], [Math.sin(turn), 0, Math.cos(turn)], t, r]; };
+}
+function paneFrame(mesh, side) {
+  const { foot, name, tall, wide } = PANE, top = foot + name + tall, edge = 0.06, deep = 0.25;
+  mesh.as('black', BLACK).sheet(COLUMNS, 1, along(side, foot, top - foot, 0.14));
   mesh.as('metal', BRASS);
-  for (const side of [-1, 1]) { block(x + side * (POSTER.w / 2 + 0.04), y - POSTER.h / 2 - 0.08, z + 0.02, 0.07, POSTER.h + 0.16, 0.1, 0.012); block(x, y + side * (POSTER.h / 2 + 0.04) - 0.035, z + 0.02, POSTER.w + 0.14, 0.07, 0.1, 0.012); }
-  mesh.at(M.move(x, y + POSTER.h / 2 + 0.2, z), (m) => m.tube([[0, 0, 0], [0, 0.14, 0.1], [0, 0.14, 0.3]], [0.02, 0.02, 0.02], 8));
-  mesh.as('lamp', GLOW); block(x, y + POSTER.h / 2 + 0.27, z + 0.3, 1.1, 0.045, 0.07, 0.01);
+  for (const y of [foot - edge, foot + name - edge / 2, top]) {
+    const reach = y === foot + name - edge / 2 ? deep - 0.05 : deep, front = along(side, y, edge, reach, -edge, wide + edge), back = along(side, y, edge, 0, -edge, wide + edge);
+    mesh.sheet(COLUMNS, 1, front);
+    for (const up of [0, 1]) mesh.sheet(COLUMNS, 1, (c, r) => { const [place, , u] = (r ? back : front)(c, up); return [place, [0, up ? 1 : -1, 0], u, r]; }, !up);
+  }
+  for (const s of [-edge / 2, wide + edge / 2]) { const [x, z, turn] = onWall(side, s, deep / 2); mesh.at(M.all(M.move(x, foot - edge, z), M.turnY(turn)), (m) => m.box(edge, top - foot + edge * 2, deep, 0.012)); }
+}
+/** The strip that carries the name, for house-life.js to light. */
+export const nameStrip = (mesh, side) => mesh.as('logo', BLACK).sheet(COLUMNS, 1, along(side, PANE.foot, PANE.name, 0.15));
+/** The photograph itself, as a shape of loose triangles: place, facing, place in the picture. */
+function photoSheet(side) {
+  const at = along(side, PANE.foot + PANE.name, PANE.tall, 0.16), points = [];
+  for (let c = 0; c < COLUMNS; c++) for (const [i, r] of [[c, 0], [c + 1, 0], [c + 1, 1], [c, 0], [c + 1, 1], [c, 1]]) { const [place, facing, u, v] = at(i, r); points.push(...place, ...facing, u, v); }
+  return points;
+}
+/** What a hand can press: the highest and the lowest corner of the window as you see it, from left to right. */
+function paneCorners(side) {
+  const inner = onWall(side, 0, 0.25), outer = onWall(side, PANE.wide, 0.25), [left, right] = side > 0 ? [inner, outer] : [outer, inner];
+  return [[left[0], PANE.foot + PANE.name + PANE.tall, left[1]], [right[0], PANE.foot, right[1]]];
 }
 function steps(mesh, wide, round) {
   const { slab, block } = tools(mesh);
@@ -75,11 +101,11 @@ function lantern(mesh) {
   for (let i = 0; i < 9; i++) for (let k = 0; k < 2; k++) mesh.at(M.move(-3.6 + i * 0.9, 3.5, 1 + k * 1), (m) => m.ball(0.05, 10, 6));
   mesh.as('plaster', [0.2, 0.09, 0.045]); block(0, 0.1, 0.3, 5, 3.4, 0.1);
   panels(mesh, { z: 0.48, wide: 4.2, tall: 2.9, gap: 1.9 });
-  for (const side of [-1, 1]) frame(mesh, side * 3.55, 2.09, 0.46);
-  return { posters: [[-3.55, 2.09, 0.5], [3.55, 2.09, 0.5]], sign: { y: 4.88, z: 1.36, w: 3 } };
+  for (const side of [-1, 1]) paneFrame(mesh, side);
+  return { sign: { y: 4.88, z: 1.36, w: 3 } };
 }
 
-/** Builds it and answers where its posters, its sign and its lamps are in the world. */
+/** Builds it and answers where its windows, its sign and its lamps are in the world. */
 export function buildFront() {
   const mesh = new Mesh();
   const { x, z, floor } = HOUSE;
@@ -87,9 +113,11 @@ export function buildFront() {
   mesh.at(M.move(x, floor - 0.06, z), (m) => { plan = lantern(m); });
   return {
     mesh,
-    posters: plan.posters.map(([px, py, pz]) => [x + px, floor - 0.06 + py, z + pz]),
+    /** The two windows, left and right: the shape of the photograph and what a hand can press. */
+    at: [x, floor - 0.06, z],
+    panes: [-1, 1].map((side) => ({ photo: photoSheet(side), corners: paneCorners(side).map(([px, py, pz]) => [x + px, floor - 0.06 + py, z + pz]) })),
     sign: { at: [x, floor - 0.06 + plan.sign.y, z + plan.sign.z], w: plan.sign.w },
     // x, y, z and strength of the light it throws on the ground and the water
-    lamps: new Float32Array([x, floor + 2.7, z + 2, 5, x + plan.posters[0][0], floor + 3, z + 1.4, 2.4, x + plan.posters[1][0], floor + 3, z + 1.4, 2.4]),
+    lamps: new Float32Array([x, floor + 2.7, z + 2, 5, x - 3.6, floor + 3, z + 1.4, 2.4, x + 3.6, floor + 3, z + 1.4, 2.4]),
   };
 }

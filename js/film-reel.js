@@ -1,5 +1,6 @@
 /* The menu on phones: one strip of film running over a drum, drawn as a true curve. Every page has a frame with
    its undeveloped photograph and its name printed on it. Flick to roll, tap a frame to open it. */
+import { keepFitted, sharpest } from './full-resolution.js';
 
 const STEP = Math.PI / 5; // ten frames go round the drum, so the five pages pass twice
 const VIEW = 1500; // how far away the eye is, in pixels
@@ -144,8 +145,9 @@ export function createFilmReel({ canvas, frames, still, onPick, onLeave }) {
   function measure() {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    if (!width || (width === size.width && height === size.height)) return;
-    size.density = Math.min(2, devicePixelRatio || 1);
+    const density = sharpest(2);
+    if (!width || (width === size.width && height === size.height && density === size.density)) return;
+    size.density = density;
     size.width = width;
     size.height = height;
     size.radius = Math.round(Math.min(height * 0.53, width * 1.2));
@@ -154,7 +156,7 @@ export function createFilmReel({ canvas, frames, still, onPick, onLeave }) {
     canvas.height = Math.round(height * size.density);
     printAll();
   }
-  new ResizeObserver(measure).observe(canvas);
+  keepFitted(canvas, measure);
 
   /** The small copies first, so the film is never empty, then the full photographs. */
   function load() {

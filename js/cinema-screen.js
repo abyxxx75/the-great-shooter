@@ -1,5 +1,7 @@
 /* The cinema's picture: a slow film of one series. The view travels through each tall photograph, then the claw of the
    projector pulls the next one down. It looks like old film, or like the plain photograph in its real colours. */
+import { keepFitted, sharpest } from './full-resolution.js';
+import { screenPhotograph } from './photographs.js';
 import { REELS } from './reels.js';
 
 const FRAGMENT = `#version 300 es
@@ -113,7 +115,7 @@ export function createScreen(canvas, { onPhoto }) {
     const item = { ready: false, failed: false };
     photos.set(file, item);
     const image = new Image();
-    image.src = `assets/photos/${file}`;
+    image.src = screenPhotograph(file.replace('.jpg', ''));
     image.decode().then(async () => {
       item.ratio = image.naturalWidth / image.naturalHeight;
       item.picture = await film.take(image);
@@ -145,12 +147,12 @@ export function createScreen(canvas, { onPhoto }) {
     for (const [file, item] of photos) if (!used.has(file) && item.ready) { film.drop(item.picture); photos.delete(file); }
   }
 
-  new ResizeObserver(() => {
-    const density = Math.min(1.5, devicePixelRatio || 1);
+  keepFitted(canvas, () => {
+    const density = sharpest(1.5);
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * density));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * density));
     film.resize();
-  }).observe(canvas);
+  });
 
   return {
     /** Puts on another series, and answers once its first photograph can be shown. */

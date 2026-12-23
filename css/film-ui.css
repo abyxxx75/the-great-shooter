@@ -65,7 +65,7 @@ html.intro-pending { overflow: hidden; }
 .film-intro.is-leaving { opacity: 0; pointer-events: none; }
 /* What the dust is about to build stays away until it lands. */
 :is(.top-bar, .stage__caption, .stage__stops, .collection-hero__title):is(.intro-landing *) { opacity: 0 !important; }
-:is(.top-bar, .stage__caption, .stage__stops, .collection-hero__title):is(.intro-landed *) { transition: opacity .56s linear; }
+:is(.top-bar, .stage__caption, .stage__stops, .collection-hero__title):is(.intro-landed *) { transition: opacity var(--duration-xslow) var(--ease-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   .film-intro { transition-duration: var(--duration-short); }

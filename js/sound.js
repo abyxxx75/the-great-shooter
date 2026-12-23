@@ -110,6 +110,13 @@ const draw = (inside) => `<svg viewBox="0 0 24 24" fill="currentColor" stroke="n
 const ON = draw(`${SPEAKER}<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/>`);
 const OFF = draw(`<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${SPEAKER}<path d="m16.4 9.8 4.4 4.4m0-4.4-4.4 4.4"/></g>`);
 
+/** The projector runs softly under the music: a way out for the machine alone, in both cinemas. */
+export function underMusic(audio, out) {
+  const soft = audio.createGain();
+  soft.gain.value = 0.36;
+  soft.connect(out);
+  return soft;
+}
 /** The speaker, with its waves or crossed out. */
 export const speaker = (on) => (on ? ON : OFF);
 

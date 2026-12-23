@@ -31,6 +31,10 @@
   --gd-size-control:36px;
   --gd-size-control-lg:40px;
 
+  /* Two longer times beside the system's 160, 280 and 480 ms: a large thing that travels, and a scene that changes. */
+  --duration-long:640ms;
+  --duration-scene:960ms;
+
   --ease:var(--gd-ease-s);
   --ease-soft:var(--gd-ease-s);
 }
@@ -49,12 +53,15 @@ button{ cursor:pointer; }
 /* Poster type: Satoshi, tight, one line where it fits. */
 .poster{ font-family:var(--font-display); font-weight:700; letter-spacing:-.05em; line-height:.94; }
 
-/* Small to look at, still easy to tap: on touch screens the press area stays 44px. */
+/* Small to look at, still easy to tap: on touch screens the press area stays 44px.
+   It is the ::before, because the ::after of a glass button is its spotlight and lets presses through. */
 .gd-button{ padding-inline:16px; }
 .gd-button-icon{ padding-inline:0; }
 @media (pointer:coarse){
   .gd-button{ position:relative; }
-  .gd-button::after{ content:""; position:absolute; inset:-4px; }
+  .gd-button::before{ content:""; position:absolute; inset:-4px; }
+  :is(.top-bar__logo, .cinema__logo){ position:relative; }
+  :is(.top-bar__logo, .cinema__logo)::before{ content:""; position:absolute; inset:-4px 0; }
 }
 
 /* ---------------------------------------------------------
@@ -129,11 +136,17 @@ body:has(> .film-menu) > .top-bar{ left:var(--film-margin); }
 }
 .film-menu__edge{ position:absolute; inset:0 auto 0 0; width:var(--film-margin); padding:0; border:0; background:var(--hole) 0 0 / 14px 20px repeat-y, var(--gd-color-ground-deep); touch-action:pan-y; }
 @media (pointer:coarse){ .film-menu__edge::after{ content:""; position:absolute; inset:0 -12px 0 0; } }
-.film-menu.is-peeking .film-menu__edge{ animation:film-peek 1.6s var(--gd-ease-s); }
+/* Its name is printed on it, the way real film carries its maker's name, at the end that opens. */
+.film-menu__word{
+  position:absolute; left:0; top:20px; top:round(down, 7.5vh - 20px, 20px); display:grid; place-items:center; width:var(--film-margin); height:40px;
+  background:var(--gd-color-ground-deep); color:var(--gd-color-orange-light);
+  font:600 10px/14px var(--font-sans); letter-spacing:.04em; writing-mode:vertical-rl; rotate:180deg; pointer-events:none;
+}
+.film-menu.is-peeking .film-menu__edge{ animation:film-peek calc(var(--duration-scene) + var(--duration-long)) var(--gd-ease-s); }
 @keyframes film-peek{ 40%, 60%{ width:36px; } }
 .film-menu__shade{ position:fixed; inset:0; background:color-mix(in srgb, var(--gd-color-ground-deep) 84%, transparent); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); opacity:0; pointer-events:none; transition:opacity var(--gd-duration-slow) var(--gd-ease-s); }
 .film-menu.is-open .film-menu__shade{ opacity:1; pointer-events:auto; }
-.film-menu__film{ position:fixed; visibility:hidden; user-select:none; -webkit-user-select:none; transition:transform .72s var(--gd-ease-s), opacity var(--gd-duration-slow) var(--gd-ease-s), visibility 0s .72s; }
+.film-menu__film{ position:fixed; visibility:hidden; user-select:none; -webkit-user-select:none; transition:transform var(--duration-long) var(--gd-ease-s), opacity var(--gd-duration-slow) var(--gd-ease-s), visibility 0s var(--duration-long); }
 .film-menu.is-open .film-menu__film{ visibility:visible; transform:none; transition-delay:0s; }
 .film-menu__roll a:focus-visible{ outline:none; }
 .film-menu__reel{ display:none; }
@@ -147,19 +160,19 @@ body:has(> .film-menu.is-open) > .top-bar .top-bar__logo{ opacity:1; visibility:
 /* Computers: five tall frames in the same place as the gallery's own film. One is always open. */
 .film-menu__film{ inset:var(--bar-height) 0 64px; padding:22px 8px; background:var(--hole-flat) 0 0 / 20px 14px repeat-x, var(--hole-flat) 0 100% / 20px 14px repeat-x, var(--gd-color-ground-deep); transform:translateX(-101%); }
 .film-menu__roll{ display:flex; gap:8px; height:100%; }
-.film-menu__roll a{ position:relative; flex:1 1 0; min-width:0; overflow:hidden; border-radius:12px; transition:flex-grow .64s var(--gd-ease-s); }
+.film-menu__roll a{ position:relative; flex:1 1 0; min-width:0; overflow:hidden; border-radius:12px; transition:flex-grow var(--duration-long) var(--gd-ease-s); }
 .film-menu__roll a.is-lit{ flex-grow:3.2; }
 /* Undeveloped photographs, the same orange negatives as in the gallery. They keep their size while a frame
    opens, so the photograph is uncovered and never stretched, and drift a little with the pointer. */
-.film-menu__negative{ position:absolute; inset:0; overflow:hidden; border-radius:inherit; isolation:isolate; opacity:.56; transition:opacity .48s var(--gd-ease-s); }
+.film-menu__negative{ position:absolute; inset:0; overflow:hidden; border-radius:inherit; isolation:isolate; opacity:.56; transition:opacity var(--gd-duration-slow) var(--gd-ease-s); }
 .film-menu__negative img{ position:absolute; top:-3%; left:50%; width:max(48vw, 100%); height:106%; max-width:none; object-fit:cover; object-position:50% 64%; translate:calc(-50% + var(--drift-x, 0px)) var(--drift-y, 0px); filter:invert(1) grayscale(1) contrast(1.1) brightness(1.44); }
 .film-menu__negative::after{ content:""; position:absolute; inset:0; background:#d9600f; mix-blend-mode:multiply; }
 .is-lit .film-menu__negative{ opacity:1; }
 .film-menu__name{
   position:absolute; left:20px; bottom:20px; font-family:var(--font-display); font-weight:700; font-size:clamp(20px, 2.3vw, 40px); line-height:1; letter-spacing:-.04em; white-space:nowrap; color:var(--ink);
-  transform-origin:0 100%; opacity:0; transform:translateY(16px); transition:transform .64s var(--gd-ease-s), opacity var(--gd-duration-slow) var(--gd-ease-s);
+  transform-origin:0 100%; opacity:0; transform:translateY(16px); transition:transform var(--duration-long) var(--gd-ease-s), opacity var(--gd-duration-slow) var(--gd-ease-s);
 }
-.film-menu.is-open .film-menu__name{ opacity:.8; transform:none; transition-delay:calc(var(--i) * 48ms + 160ms); }
+.film-menu.is-open .film-menu__name{ opacity:.8; transform:none; transition-delay:calc(var(--i) * 48ms + var(--gd-duration-fast)); }
 .film-menu.is-open.is-settled .film-menu__name{ transition-delay:0s; }
 .film-menu.is-open .is-lit .film-menu__name{ opacity:1; transform:scale(1.7); }
 
@@ -205,6 +218,8 @@ body:has(> .film-menu.is-open) > .top-bar .top-bar__logo{ opacity:1; visibility:
 /* Back to top and Orange scale: a pair of the same width. */
 .footer__pair{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .footer__pair .gd-button{ justify-content:center; min-width:min(164px, 50vw - 28px); padding-inline:12px; } /* wide enough for Regular colour, so nothing moves when the words change */
+/* Under the pair and as wide as both, so it keeps its size when the words change. */
+.footer__pair .full-resolution{ grid-column:1 / -1; }
 /* Over an orange footer, plain glass would turn orange too: this glass is darker, so the pair keeps its own colours. */
 .footer__pair .gd-glass{ background:rgba(22, 9, 2, .62); }
 @media (hover:hover){ .footer__pair .gd-button.gd-glass:not(:disabled):hover{ background:rgba(40, 18, 6, .72); } }

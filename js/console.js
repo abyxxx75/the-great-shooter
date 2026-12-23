@@ -13,7 +13,13 @@ const clamp = (value) => Math.max(0, Math.min(1, value));
 /* What the metal sounds like, and how loud: a knob passing a line of its scale, a knob pressed off or on, a lever. */
 const CLIPS = { tick: ['tick.wav', 0.2], press: ['click.wav', 0.36], lever: ['switch.wav', 0.44] };
 const LATE = 0.2; // seconds: a click that comes after this is worse than none
-for (const [file] of Object.values(CLIPS)) fetchSound(file).catch(() => {}); // tried again below
+/* They are fetched when a hand first moves, not while the page is still coming. */
+const HAND = ['pointermove', 'pointerdown', 'keydown'];
+function fetchClips() {
+  for (const sign of HAND) removeEventListener(sign, fetchClips);
+  for (const [file] of Object.values(CLIPS)) fetchSound(file).catch(() => {}); // tried again below
+}
+for (const sign of HAND) addEventListener(sign, fetchClips, { passive: true });
 let player = null;
 sound.whenAllowed((audio, out) => {
   const ready = Object.entries(CLIPS).map(([name, [file]]) => [name, loadSound(audio, file).catch(() => null)]);

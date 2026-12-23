@@ -3,6 +3,7 @@
   --accent: var(--gd-color-orange); --ink: var(--gd-color-ink); --ink-soft: var(--gd-color-ink-muted);
   --font-sans: var(--gd-font-body); --pad: clamp(16px, 3vw, 40px);
   --foot: calc(16px + env(safe-area-inset-bottom));
+  --duration-long: 640ms; --duration-scene: 960ms; /* the same two longer times as in css/style.css */
 }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--gd-color-ground-deep); color: var(--ink); overscroll-behavior: none; }
 body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -17,17 +18,32 @@ button { cursor: pointer; }
 .no-view a { color: var(--gd-color-orange-light); }
 :focus-visible { outline: 2px solid var(--gd-color-orange-light); outline-offset: 4px; }
 
-/* ---------- the opening: the shut blades of the shutter, and a light that goes over them ---------- */
-.opening { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; background: var(--room); transition: opacity .5s var(--gd-ease-s); }
+/* ---------- the opening: a camera lens that pulls focus while the parts of the place come in (`--loaded`, see the head of
+   alt/index.html). Every part that moves is a layer of its own, so it keeps moving while the computer is busy. ---------- */
+.opening { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; background: var(--gd-color-ground-deep); transition: opacity var(--gd-duration-slow) var(--gd-ease-s); }
 .opening.is-gone { opacity: 0; }
-.opening__blades { position: absolute; inset: 0; width: 100%; height: 100%; }
-.opening__sheen { position: absolute; inset: -20%; background: radial-gradient(34% 30% at 50% 50%, rgba(255, 214, 160, .95), rgba(255, 170, 90, .35) 55%, transparent); mix-blend-mode: soft-light; transition: opacity .3s; animation: opening-sheen 3.2s ease-in-out infinite alternate; }
-@keyframes opening-sheen { from { transform: translate(-34%, -20%); } to { transform: translate(34%, 16%); } }
-@media (prefers-reduced-motion: reduce) { .opening__sheen { animation: none; } }
+.opening.is-open { background: none; }
+.lens { --size: clamp(240px, 44vmin, 416px); position: absolute; left: 50%; top: 55%; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); will-change: transform; }
+.lens::before { content: ''; position: absolute; inset: -90%; background: radial-gradient(closest-side, rgba(255, 130, 40, .16), rgba(255, 110, 30, .05) 50%, transparent); }
+.lens svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--gd-color-orange-light); }
+.lens__rim { stroke-opacity: .16; }
+.lens__come { stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--loaded, 0)); transition: stroke-dashoffset 640ms var(--gd-ease-s); }
+.lens__mark { fill: var(--gd-color-orange-light); stroke: none; }
+.lens__scale { transform: rotate(calc(var(--loaded, 0) * -240deg)); transition: transform 640ms var(--gd-ease-s); animation: lens-seek 960ms var(--gd-ease-s) infinite alternate; will-change: transform, rotate; }
+.lens__ticks { stroke-width: 6; stroke-opacity: .5; stroke-dasharray: .6 7.4; }
+.lens__grip { stroke-width: 8; stroke-opacity: .2; stroke-dasharray: 2 2; }
+.lens__scale text { font: 700 10px/1 var(--gd-font-display); fill: #f4e6d6; stroke: none; text-anchor: middle; }
+.lens__glass { position: absolute; inset: 22%; border-radius: 50%; corner-shape: round; overflow: hidden; background: radial-gradient(closest-side, transparent 41%, rgba(255, 190, 120, .12) 42% 42.6%, transparent 44% 63%, rgba(255, 190, 120, .09) 64% 64.6%, transparent 66%), radial-gradient(circle at 50% 42%, #2c1306, #140700 62%, #0a0300); box-shadow: inset 0 0 0 1px rgba(255, 190, 120, .16), inset 0 0 0 12px rgba(8, 3, 0, .5), inset 0 0 0 13px rgba(255, 190, 120, .1); }
+/* far lights in the glass: wide soft rings while they are out of focus, sharp points when everything stands */
+.lens__light { --near: calc(1 - var(--loaded, 0)); position: absolute; left: var(--x); top: var(--y); width: 34%; height: 34%; margin: -17%; border-radius: 50%; corner-shape: round; background: radial-gradient(closest-side, rgba(255, 176, 96, .2) 0 80%, rgba(255, 206, 140, .5) 91%, transparent); opacity: calc(.9 - var(--near) * .3); transform: scale(calc(.1 + var(--near) * var(--wide, 1))); transition: transform 640ms var(--gd-ease-s), opacity 640ms var(--gd-ease-s); will-change: transform; }
+.lens__light::after { content: ''; position: absolute; inset: 0; border-radius: inherit; corner-shape: round; background: radial-gradient(closest-side, #ffe6bc 0 40%, rgba(255, 160, 70, .8) 70%, transparent); opacity: var(--loaded, 0); transition: opacity 640ms var(--gd-ease-s); }
+.lens__shine { position: absolute; inset: 0; background: radial-gradient(circle at 30% 26%, rgba(255, 214, 160, .3), transparent 16%), radial-gradient(circle at 40% 37%, rgba(255, 170, 90, .2), transparent 9%), radial-gradient(circle at 70% 74%, rgba(255, 170, 90, .16), transparent 22%); transform: translate(calc(var(--loaded, 0) * 9% - 5%), calc(var(--loaded, 0) * 9% - 5%)); transition: transform 640ms var(--gd-ease-s); }
+@keyframes lens-seek { from { rotate: -3deg; } to { rotate: 3deg; } }
+@media (prefers-reduced-motion: reduce) { .lens__scale { animation: none; } .lens *:not(.lens__come) { transition: none; } }
 
 /* ---------- the camera ---------- */
 .ring-names button { position: absolute; left: 0; top: 0; width: 104px; height: 56px; margin: -28px 0 0 -52px; border: 0; border-radius: 16px; background: none; color: transparent; font-size: 12px; touch-action: none; will-change: transform; }
-.gate { position: fixed; left: 0; right: 0; bottom: calc(var(--foot) + 12px); display: flex; justify-content: center; gap: 12px; padding: 0 16px; transition: opacity var(--gd-duration-slow, .48s) var(--gd-ease-s); }
+.gate { position: fixed; left: 0; right: 0; bottom: calc(var(--foot) + 12px); display: flex; justify-content: center; gap: 12px; padding: 0 16px; transition: opacity var(--gd-duration-slow) var(--gd-ease-s); }
 .gate > * { white-space: nowrap; }
 .gate .gd-button { border-radius: 999px; corner-shape: round; padding-inline: 24px; }
 /* The sun and the sound stand at the top, on one line, where the top bar of the 2D site has them. */
@@ -50,18 +66,21 @@ button { cursor: pointer; }
 .gate .gate__play--zoom { border-radius: 50%; corner-shape: round; }
 .ring-names.away { visibility: hidden; }
 .gate__glow { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 132, 20, .62), rgba(237, 100, 0, .22) 42%, rgba(237, 100, 0, 0)); will-change: transform, opacity; }
-.gate__focus { position: fixed; left: 0; top: 0; pointer-events: none; fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; scale: 1.24; transition: opacity .2s var(--gd-ease-s), scale .36s var(--gd-ease-s); }
+.gate__focus { position: fixed; left: 0; top: 0; pointer-events: none; fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0; scale: 1.24; transition: opacity var(--gd-duration-fast) var(--gd-ease-s), scale var(--gd-duration-base) var(--gd-ease-s); }
 .gate__focus .dot { fill: var(--accent); stroke: none; }
 .gate.is-held .gate__focus { opacity: 1; scale: 1; }
 @media (prefers-reduced-motion: reduce) { .gate__focus { scale: 1; } }
 .is-leaving { opacity: 0; pointer-events: none; }
 
 /* ---------- the lake ---------- */
-.sky > * { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .48s var(--gd-ease-s); }
-.sky__name { height: 44px; min-width: 44px; padding: 0; border: 0; background: none; color: #fff; font: 600 14px/20px var(--font-sans); white-space: nowrap; border-radius: 22px; }
-.sky__name span { display: block; translate: 0 34px; padding: 4px 12px; border-radius: 14px; corner-shape: round; background: rgba(30, 11, 0, .56); transition: background .28s var(--gd-ease-s), color .28s var(--gd-ease-s); }
-.sky__name:hover span { background: rgba(44, 16, 0, .8); }
-.sky__name[aria-current] span { color: var(--gd-color-orange-light); }
+.sky > * { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity var(--gd-duration-slow) var(--gd-ease-s); }
+/* As in the sunset footer: a small dot on the path and the plain name under it. The soft shade behind it keeps it readable on a bright sky. */
+.sky__name { height: 44px; min-width: 56px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 14px/20px var(--gd-font-display); letter-spacing: -.02em; white-space: nowrap; border-radius: 22px; }
+.sky__name::before { content: ''; position: absolute; top: 19px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--gd-color-orange-light); box-shadow: 0 0 6px rgba(30, 11, 0, .5); transition: opacity var(--gd-duration-base) var(--gd-ease-s); }
+.sky__name[aria-current]::before { opacity: 0; } /* the sun stands there */
+.sky__name span { position: relative; isolation: isolate; display: block; translate: 0 40px; padding: 4px 8px; text-shadow: 0 0 2px rgba(30, 11, 0, .56), 0 0 8px rgba(30, 11, 0, .56); transition: color var(--gd-duration-base) var(--gd-ease-s); }
+.sky__name span::before { content: ''; position: absolute; z-index: -1; inset: -16px -24px; background: radial-gradient(closest-side, rgba(30, 11, 0, .24), rgba(30, 11, 0, .16) 40%, rgba(30, 11, 0, .06) 72%, transparent); pointer-events: none; } /* a shade with no edge */
+.sky__name:hover span { color: var(--gd-color-orange-light); }
 .sky__sun { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; corner-shape: round; touch-action: none; }
 .prints { list-style: none; margin: 0; padding: 0; }
 .prints button { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; border-radius: 4px; touch-action: none; transform-origin: 0 0; }
@@ -84,7 +103,7 @@ button { cursor: pointer; }
 .dock .gd-button:disabled { opacity: .36; }
 .mini { position: relative; flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; color: #fff;
   background: radial-gradient(circle at 40% 32%, #3a1a08, #0c0400 66%) 50% / 36px 36px no-repeat, conic-gradient(from 40deg, #e0bd96, #5a371c, #e0bd96 25%, #5a371c 40%, #e0bd96 52%, #5a371c 66%, #e0bd96 78%, #5a371c 90%, #e0bd96);
-  box-shadow: 0 0 0 1px #0a0400, inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 3px rgba(14, 5, 0, .7), 0 8px 20px rgba(8, 3, 0, .6); transition: scale .28s var(--gd-ease-s); }
+  box-shadow: 0 0 0 1px #0a0400, inset 0 1px 1px rgba(255, 250, 240, .8), inset 0 -2px 3px rgba(14, 5, 0, .7), 0 8px 20px rgba(8, 3, 0, .6); transition: scale var(--gd-duration-base) var(--gd-ease-s); }
 .mini::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; corner-shape: round; background: #110700; box-shadow: inset 0 2px 4px #000, 0 1px 0 rgba(255, 226, 190, .3); }
 .mini::after { content: ""; position: absolute; inset: 18px; border-radius: 50%; corner-shape: round; background: radial-gradient(circle at 36% 28%, rgba(255, 220, 180, .75), transparent 26%), radial-gradient(circle at 62% 70%, rgba(237, 128, 0, .7), transparent 46%), radial-gradient(circle, #2a1206, #0a0300); box-shadow: 0 0 0 1px rgba(255, 220, 180, .26); }
 .mini:hover { scale: 1.06; }
@@ -105,7 +124,7 @@ button { cursor: pointer; }
 .big-ring .dial__shut { position: absolute; left: 50%; translate: -50% 0; width: 44px; height: 44px; padding: 0; border-radius: 50%; corner-shape: round; --gd-color-glass: rgba(30, 11, 0, .5); }
 .dial__shut svg { width: 18px; height: 18px; }
 /* While the ring or a photograph is open, the controls underneath step aside. */
-body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; transition: opacity .28s var(--gd-ease-s); }
+body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; transition: opacity var(--gd-duration-base) var(--gd-ease-s); }
 
 /* ---------- a photograph, whole ---------- */
 .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #fff; overflow: hidden; touch-action: none; }
@@ -117,11 +136,11 @@ body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; tra
 .viewer__count { min-width: 84px; margin: 0; text-align: center; font: 600 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px rgba(14, 5, 0, .8); }
 
 /* ---------- the console in the hall ---------- */
-.desk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; transition: translate .9s var(--gd-ease-s); }
+.desk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; transition: translate var(--duration-scene) var(--gd-ease-s); }
 .desk.is-low { translate: 0 110%; }
 @media (max-height: 560px) and (orientation: landscape) { .desk { left: auto; top: 0; width: 328px; box-sizing: border-box; } .desk.is-low { translate: 110% 0; } [data-at="hall"] .dock { right: 328px; } [data-at="hall"] .sun-switch { right: 344px; } }
 
-@media (max-width: 480px) { .ring-names button { width: 88px; margin-left: -44px; } .sky__name { font-size: 12px; line-height: 16px; } .sky__name span { padding: 4px 8px; } .gate { gap: 8px; } .gate .gd-button { padding-inline: 16px; } }
+@media (max-width: 480px) { .ring-names button { width: 88px; margin-left: -44px; } .sky__name { font-size: 12px; line-height: 16px; } .gate { gap: 8px; } .gate .gd-button { padding-inline: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; } .desk, .mini { transition: none; } }
 
 /* ---------- at the picture house: the gallery before and the gallery after ---------- */
@@ -129,9 +148,6 @@ body:has(dialog[open]) :is(.dock, .sky, .door, .prints, .desk) { opacity: 0; tra
 body:has(dialog[open]) .way-on { opacity: 0; }
 @media (max-height: 560px) and (orientation: landscape) { body:has(.lake .door:not(.away)) .dock__where { visibility: hidden; } }
 
-/* ---------- in the hall: the button beside the projector ---------- */
-.machine-switch { position: fixed; left: -22px; top: -22px; z-index: 9; transition: opacity .28s var(--gd-ease-s); }
-body:has(dialog[open]) .machine-switch { opacity: 0; }
 .sky .sky__line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: #ffe9cf; stroke-opacity: .51; stroke-width: 1.2; stroke-dasharray: 4 8; stroke-linecap: round; }
 
 /* ---------- a step back into the room ---------- */

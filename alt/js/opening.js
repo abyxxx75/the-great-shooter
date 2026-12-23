@@ -1,55 +1,62 @@
-/* What you see while the place is being built: the shut blades of a shutter, as large as the screen. They are the blades of the
-   lens on the camera, the same steel and the same light. When everything stands they swing open in one move. */
-import { M, clamp, mix } from './gl.js';
-import { lightAt } from './light.js';
-import * as S from './shaders.js';
-
-const OPEN = 1500; // milliseconds
+/* What you see while the place is being built: a camera lens from the front, pulling focus. It is drawn in alt/index.html and
+   alt/journey.css, so that it stands before any program has come. As the parts come in, its scale turns from near to far and the
+   far lights in its glass come down from wide soft rings to sharp points. Then it settles on the lens of the camera behind it, and the light opens. */
+const OPEN = 1920, SETTLE = 480; // milliseconds
+const GROUND = [14 / 255, 5 / 255, 0]; // --gd-color-ground-deep
+const EASE = 'cubic-bezier(.65, 0, .35, 1)';
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const flow = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
-export function createOpening({ engine, cloth, canvas }) {
-  const { gl } = engine, box = document.querySelector('.opening'), sheen = box.querySelector('.opening__sheen');
-  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const blades = engine.program('blades', ...S.BLADES_WIDE), light = lightAt(128, { reach: 0.4, rise: 0.33 });
-  const still = Object.assign(document.createElement('canvas'), { className: 'opening__blades' });
+/* The dark draws back from the lens. A warm edge goes with it, and a few soft reflections slide along one line, as in a real lens. */
+const LIGHT = [`out vec2 uv; void main() { vec2 c = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = c; gl_Position = vec4(c * 2. - 1., 0., 1.); }`, `
+in vec2 uv; out vec4 colour; uniform vec2 centre, size_; uniform float far, open; uniform vec3 ground;
+float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - .5; }
+float disc(vec2 p, vec2 at, float r) { return 1. - smoothstep(r * .5, r, distance(p, at)); }
+void main() {
+  vec2 p = (uv * size_ - centre) / far;
+  float d = length(p), there = sin(min(1., open * 1.25) * 3.14159);
+  float a = smoothstep(0., .74, d + .74 - open * 1.78); a = a * a * (3. - 2. * a);
+  float edge = (d - open * 1.78 + .4) / .2;
+  float warm = exp(-d * d * mix(60., 5., open)) * .4 + exp(-edge * edge) * .1;
+  vec2 line = vec2(.82, .57) * (.35 + open * .9); float unit = min(size_.x, size_.y) / far;
+  float glass = disc(p, line * .3, unit * .05) * .16 + disc(p, line * .52, unit * .13) * .09 + disc(p, line * -.34, unit * .08) * .12 + disc(p, line * -.62, unit * .2) * .07;
+  vec3 light = vec3(1., .58, .24) * warm * (1. - a * .5) + vec3(1., .7, .42) * glass;
+  colour = vec4(ground * a + light * there + grain(gl_FragCoord.xy) / 160., a);
+}`];
+
+export function createOpening({ engine, canvas }) {
+  const { gl } = engine, box = document.querySelector('.opening'), lens = box.querySelector('.lens');
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, light = engine.program('opening', ...LIGHT);
   let place = null, playing = null;
-  const middle = [0.5, 0.55]; // about where the lens will stand
-  /** The blades over whatever is on the screen. `open` goes from 0 to 1. */
-  function lay(open, x, y, turn, roll) {
-    const w = innerWidth, h = innerHeight, far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-    const away = Math.max(0, S.CURVE + 0.012 - open * 0.68), swing = Math.asin(Math.min(1, away / 1.24)); // as in studio.js
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    blades.use({ ...light, cloth, behind: [0.3, 0.16, 0.07], faint: 0, model: M.one(), eye: [0, 0.1, 1.7], centre: [x, h - y], size_: [w, h], far, away, first: turn + swing * 1.6, roll });
-    engine.cover(); gl.disable(gl.BLEND);
+  /** The drawn lens goes to the real one, and the light begins. */
+  function begin() {
+    const at = lens.getBoundingClientRect(), to = place ?? { x: innerWidth / 2, y: innerHeight * 0.55, unit: at.width };
+    box.classList.add('is-open');
+    lens.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.5 }, { transform: `translate(${to.x - at.x - at.width / 2}px, ${to.y - at.y - at.height / 2}px) scale(${to.unit * 1.06 / at.width})`, opacity: 0 }], { duration: OPEN * 0.62, easing: EASE, fill: 'forwards' });
+    playing.from = performance.now();
   }
-  const drawShut = () => { // one picture of them is enough while the computer is busy; only the light over it moves
-    const dense = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (innerWidth * innerHeight)));
-    canvas.width = still.width = Math.round(innerWidth * dense); canvas.height = still.height = Math.round(innerHeight * dense);
-    gl.clearColor(0, 0, 0, 1); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clear(gl.COLOR_BUFFER_BIT);
-    lay(0, middle[0] * innerWidth, middle[1] * innerHeight, 0, 0);
-    still.getContext('2d').drawImage(canvas, 0, 0);
-    box.prepend(still);
-  };
-  drawShut();
   return {
+    /** Where the lens of the camera is on the screen. */
     lens(ring) { place = ring; },
-    /** They give way to the camera. `show` is called when the picture behind them may be seen. */
+    /** How much of everything stands, from 0 to 1: the lens turns by it. */
+    come(share) { document.documentElement.style.setProperty('--loaded', share); },
+    /** It gives way to the camera. `show` is called when the picture behind it may be seen. */
     async open(show) {
       if (quiet) { show(); return this.skip(); }
-      await wait(260);
-      show(); sheen.style.opacity = 0;
+      await wait(SETTLE); // the last turn, to infinity
+      show();
       await new Promise((done) => { playing = { from: 0, done }; });
       playing = null; box.remove();
     },
     /** One moment of it, over the finished picture. */
     draw() {
       if (!playing) return;
-      // its time begins when the first picture of it stands, so that a slow computer misses nothing
-      if (!playing.from) { box.hidden = true; playing.from = performance.now(); }
-      const t = clamp((performance.now() - playing.from) / OPEN), k = flow(t), to = place ?? { x: innerWidth / 2, y: middle[1] * innerHeight }, near = clamp(t * 2.2);
-      lay(k, mix(middle[0] * innerWidth, to.x, near), mix(middle[1] * innerHeight, to.y, near), k * 0.95, Math.sin(k * Math.PI));
+      if (!playing.from) begin(); // with the first picture, so that a slow computer misses nothing
+      const w = innerWidth, h = innerHeight, t = Math.min(1, (performance.now() - playing.from) / OPEN), { x, y } = place ?? { x: w / 2, y: h * 0.55 };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      light.use({ centre: [x, h - y], size_: [w, h], far: Math.hypot(Math.max(x, w - x), Math.max(y, h - y)), open: flow(t), ground: GROUND });
+      engine.cover(); gl.disable(gl.BLEND);
       if (t === 1) playing.done();
     },
     async skip() { box.classList.add('is-gone'); await wait(520); box.remove(); },

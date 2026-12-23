@@ -2,12 +2,12 @@
 /* Registered as a number, so a knob can turn smoothly to where it was clicked. */
 @property --value { syntax: "<number>"; inherits: true; initial-value: 0; }
 .control { display: grid; justify-items: center; gap: 14px; }
-/* The names are engraved in the metal: small capitals, a shadow above and a glint below. */
-.control__name { font: 700 10px/16px var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: #c2a184; text-shadow: 0 -1px 0 rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 226, 190, .14); white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; }
+/* The names are engraved in the metal, a shadow above and a glint below. Written like the names under the tins. */
+.control__name { font: 600 12px/16px var(--font-sans); color: var(--ink-soft); text-shadow: 0 -1px 0 rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 226, 190, .14); white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; }
 .control.is-talking .control__name { color: var(--gd-color-orange-light); }
 /* The value is wider than the name; the knob must not move for it. */
 .control__name { width: 0; display: flex; justify-content: center; }
-.knob { --metal-light: #d9b48c; --metal-dark: #4a2c16; --size: 60px; position: relative; width: var(--size); height: var(--size); border-radius: 50%; corner-shape: round; cursor: pointer; touch-action: none; outline: none; --turn: calc((var(--value) - .5) * 270deg); transition: --value .24s var(--gd-ease-s); }
+.knob { --metal-light: #d9b48c; --metal-dark: #4a2c16; --size: 60px; position: relative; width: var(--size); height: var(--size); border-radius: 50%; corner-shape: round; cursor: pointer; touch-action: none; outline: none; --turn: calc((var(--value) - .5) * 270deg); transition: --value var(--gd-duration-base) var(--gd-ease-s); }
 .knob.is-turning { cursor: grabbing; transition: none; }
 /* The scale around the knob can be clicked too. */
 .knob::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; corner-shape: round; }
@@ -25,7 +25,7 @@
 .knob::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; corner-shape: round; background: #080300; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 226, 190, .14), 0 0 0 4px rgba(0, 0, 0, .2); }
 /* Pointed at, the whole scale comes up. Muted, the volume knobs lose their light. */
 @media (hover: hover) { .knob:hover .knob__ring { filter: brightness(1.24); } }
-.control--volume :is(.knob__ring, .knob__mark) { transition: filter .24s var(--gd-ease-s); }
+.control--volume :is(.knob__ring, .knob__mark) { transition: filter var(--gd-duration-base) var(--gd-ease-s); }
 .is-silent .control--volume .knob__ring, .is-silent .control--volume .knob__mark { filter: grayscale(1) opacity(.56); }
 /* The light stays where it is while the knob turns under it. */
 .knob__cap {

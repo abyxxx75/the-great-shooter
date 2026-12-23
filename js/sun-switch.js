@@ -1,5 +1,5 @@
 /* The switch between the 2D and the 3D site is the sun. In 2D it is a printed disc, in 3D a ball of light over the water.
-   Pressed, it leaves its place and crosses the screen, and it is day in the other world (js/sunlight.js draws the arrival). */
+   Pressed, it leaves its place and grows into light, and when the light draws back you are in the other world (js/sunlight.js). */
 const TAU = Math.PI * 2;
 const WIDE = 104, HIGH = 44, SHORE = 30; // as in css/sun-switch.css; the water begins at SHORE
 const mix = (a, b, t) => a + (b - a) * t;
@@ -26,7 +26,7 @@ export function createSunSwitch({ deep, where, through = () => false }) {
   const here = deep ? 1 : 0;
   let shown = here; // 0 the printed disc, 1 the ball of light
   let lift = 0, over = false, peek = 0; // how far it opens under the pointer, or for a moment by itself
-  let busy = false;
+  let busy = false, light = null; // the sun, when it has left the switch
 
   function draw(time) {
     const p = mix(shown, 1 - shown, lift * 0.24);
@@ -43,12 +43,12 @@ export function createSunSwitch({ deep, where, through = () => false }) {
     c.fillStyle = '#130500'; c.beginPath(); c.moveTo(0, SHORE); c.quadraticCurveTo(14, 20, 30, 27); c.quadraticCurveTo(44, 22, 58, SHORE); c.fill();
     c.globalAlpha = 1;
     const x = mix(22, 80, p);
-    sun.ball(c, x, 22 - Math.sin(p * Math.PI) * 6 - p * 4, 13 - p, p);
+    if (!light) sun.ball(c, x, 22 - Math.sin(p * Math.PI) * 6 - p * 4, 13 - p, p); // else it has left the switch
     c.globalAlpha = p;
     const lake = c.createLinearGradient(0, SHORE, 0, HIGH);
     lake.addColorStop(0, '#6a2c06'); lake.addColorStop(1, '#140600');
     c.fillStyle = lake; c.fillRect(0, SHORE, WIDE, HIGH - SHORE);
-    for (let i = 0; i < 7; i++) { // its light on the water
+    for (let i = 0; i < 7 && !light; i++) { // its light on the water
       const half = (11 - i * 0.7) * (0.7 + 0.3 * Math.sin(time * 1.9 + i * 1.7));
       c.fillStyle = `rgba(255,${206 - i * 14},${130 - i * 14},${0.92 - i * 0.1})`;
       c.fillRect(x - half + Math.sin(time * 1.3 + i * 2.1) * 1.6, SHORE + 0.4 + i * 1.9, half * 2, 1);
@@ -73,16 +73,8 @@ export function createSunSwitch({ deep, where, through = () => false }) {
   link.addEventListener('pointerenter', (event) => { over = event.pointerType === 'mouse'; link.href = where(); wake(); });
   link.addEventListener('pointerleave', () => { over = false; wake(); });
   for (const type of ['pointerdown', 'focus']) link.addEventListener(type, () => { link.href = where(); });
+  link.addEventListener('pointerdown', () => document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: link.href })), { once: true });
 
-  /** Dusk falls and the sun goes from its place to the middle of the screen. */
-  let sheet = null;
-  async function cross() {
-    const box = link.getBoundingClientRect(), from = { x: box.x + (deep ? 80 : 22), y: box.y + (deep ? 18 : 22) };
-    sheet = sun.sheet();
-    const { middle, paint, canvas: dusk } = sheet;
-    if (still) { paint(1, middle.x, middle.y, middle.r, 1 - here); await dusk.animate([{ opacity: 0 }, { opacity: 1 }], 240).finished; return; }
-    await tween(900, (t) => paint(Math.min(1, t * 1.4), mix(from.x, middle.x, t), mix(from.y, middle.y, t) - Math.sin(t * Math.PI) * 24, mix(13, middle.r, t), deep ? 1 - t : t));
-  }
   link.addEventListener('click', async (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // another tab is the browser's business
     event.preventDefault();
@@ -91,11 +83,13 @@ export function createSunSwitch({ deep, where, through = () => false }) {
     busy = true; over = false; wake();
     tween(still ? 1 : 720, (t) => { shown = mix(here, 1 - here, t); });
     if (through(href)) return;
-    await cross();
-    sun.leave(deep ? 'flat' : 'deep', href);
+    const box = link.getBoundingClientRect();
+    light = sun.shine({ from: { x: box.x + (deep ? 80 : 22), y: box.y + (deep ? 18 : 22) }, p: here });
+    await new Promise((done) => { setTimeout(done, still ? 240 : 880); }); // dusk has fallen, the light still grows
+    sun.leave(deep ? 'flat' : 'deep', href, light);
   });
   // the browser's own way back shows this page as it was left
-  addEventListener('pageshow', (event) => { if (!event.persisted) return; sheet?.canvas.remove(); sheet = null; busy = false; shown = here; wake(); });
+  addEventListener('pageshow', (event) => { if (!event.persisted) return; light?.remove(); light = null; busy = false; shown = here; wake(); });
 
   draw(0); wake();
   return link;

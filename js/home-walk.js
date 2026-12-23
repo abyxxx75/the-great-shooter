@@ -2,6 +2,7 @@
    step, in from the right side of the screen and out to the edge. There the view comes closer until it is as wide as the screen, and the grains slowly
    become the photograph. Its sky fades into the brown of the page. Scrolling back undoes it.
    While he walks, his introduction is written in the sky beside him (js/walk-words.js). */
+import { keepFitted, sharpest } from './full-resolution.js';
 import { clamp, createGrains } from './grains.js';
 import { createWords } from './walk-words.js';
 import { whileVisible } from './while-visible.js';
@@ -10,6 +11,7 @@ const COLUMNS = 20; // of the sheet assets/film/walk.jpg: every step of the walk
 const ROWS = 11;
 const STEPS = COLUMNS * ROWS;
 const ENTERS = 9; // the first step with his whole height in the frame. The frame's right side still cuts him,
+const EARLY = 0.36; // he sets off this share of a screen before the scene fills it, so he arrives as the last film strip leaves
 const WHOLE = 22; // and from this step on he is whole
 const RATIO = 9 / 16; // of the film's frame
 const WALK_ENDS = 0.58; // parts of the way through the section
@@ -166,14 +168,14 @@ function start() {
   const mix = (from, to, share) => from + (to - from) * share;
   const ease = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
 
-  new ResizeObserver(() => {
+  keepFitted(screen, () => {
     size.width = screen.clientWidth;
     size.height = screen.clientHeight;
-    size.density = Math.min(size.width < 600 ? 2 : 1.5, devicePixelRatio || 1);
+    size.density = sharpest(size.width < 600 ? 2 : 1.5);
     size.grain = clamp(Math.sqrt((size.width * size.height) / 96000), 2, 5);
     grains.resize(size);
     words.resize(size);
-  }).observe(screen);
+  });
   about.addEventListener('pointermove', (event) => {
     const box = screen.getBoundingClientRect();
     Object.assign(pointer, { x: event.clientX - box.left, y: event.clientY - box.top, inside: event.pointerType !== 'touch' });
@@ -184,7 +186,8 @@ function start() {
     if (!pictures.walk.ready || !pictures.photograph.ready || !size.width) return;
     now.time += seconds;
     const box = about.getBoundingClientRect();
-    const along = clamp(-box.top / (box.height - size.height));
+    const early = EARLY * size.height;
+    const along = clamp((early - box.top) / (box.height - size.height + early));
     const step = now.step;
     now.step += (ENTERS + clamp(along / WALK_ENDS) * (STEPS - 1 - ENTERS) - step) * Math.min(1, seconds * 6);
     now.pace += ((now.step - step) / seconds - now.pace) * Math.min(1, seconds * 6);

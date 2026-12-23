@@ -16,7 +16,7 @@ export async function enterCinema(lens, href) {
   light = Object.assign(document.createElement('div'), { className: 'way-in' });
   light.style.background = `radial-gradient(circle at ${at}, #fffaf0, #ffe2b0 30%, #ffb054 70%, #ed8000)`;
   document.body.append(light);
-  await light.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150vmax at ${at})` }], { duration: 800, easing: CURVE, fill: 'both' }).finished;
+  await light.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(150vmax at ${at})` }], { duration: 640, easing: CURVE, fill: 'both' }).finished;
   await light.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(0)' }], { duration: 480, easing: CURVE, fill: 'both' }).finished;
   location.href = href;
 }

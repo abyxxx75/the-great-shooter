@@ -3,6 +3,7 @@
    another one. There are as many fireflies as things left to find: each find sends one home into a hole of the film at
    the left edge of the screen. Plain controls that you can already see are left alone. The finds last for the visit. */
 import { effects } from './effects.js';
+import { sharpest, onResolution } from './full-resolution.js';
 import { visit } from './visit.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -235,7 +236,7 @@ export function createFireflies() {
   }
   function run() { if (!frame) { last = performance.now(); frame = requestAnimationFrame(paint); } }
   function fit() {
-    const density = Math.min(1.5, devicePixelRatio || 1);
+    const density = sharpest(1.5);
     size.w = innerWidth; size.h = innerHeight;
     canvas.width = size.w * density; canvas.height = size.h * density;
     c.setTransform(density, 0, 0, density, 0, 0);
@@ -251,6 +252,7 @@ export function createFireflies() {
   listen(['click'], (event) => counts('click', event));
   listen(['pointerover', 'focusin'], (event) => counts('over', event));
   addEventListener('resize', fit);
+  onResolution(fit);
   addEventListener('pageshow', (event) => { if (!event.persisted) return; pressed = false; found = new Set(visit.get('finds') ?? found); lit = new Set(found); run(); });
 
   if (document.documentElement.classList.contains('intro-pending')) document.addEventListener('tgs:intro-ready', fit, { once: true });

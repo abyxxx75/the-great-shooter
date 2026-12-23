@@ -1,8 +1,9 @@
 /* A gallery's soundtrack: its weather and the record, each as loud as its knob says. It is heard only while the gallery is
    on screen, and nothing is made until there is something to hear. */
-import { makeMusic } from './cinema-music.js';
 import { createRecord } from './cinema-sound.js';
+import { fetchPiece } from './pieces.js';
 import { REELS } from './reels.js';
+import { slowLine } from './line.js';
 import { loudness, sound } from './sound.js';
 import { createWeatherSound } from './weather-sound.js';
 
@@ -38,8 +39,8 @@ export function createGallerySound({ stage, material }) {
   return {
     setWeather(next) { level = next; changed(); },
     setMusic(next) { music = next; changed(); },
-    /** Plays the music through out of hearing, so it starts the moment its knob is turned. */
-    prepareMusic() { makeMusic(series); },
+    /** Fetches the music, so it starts the moment its knob is turned. */
+    prepareMusic() { if (!slowLine()) fetchPiece(series, 'piece'); },
     hasSound: () => level > 0 || music > 0,
     listen(listener) { listeners.add(listener); },
   };
